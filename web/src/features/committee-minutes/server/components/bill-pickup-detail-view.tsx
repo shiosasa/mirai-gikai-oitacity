@@ -13,11 +13,11 @@ import type { BillStatusEnum } from "@/features/bills/shared/types";
 import { getRecordedPoliticians } from "@/features/politicians/server/loaders/get-published-politicians";
 import { groupPoliticiansByFaction } from "@/features/politicians/shared/utils/group-politicians-by-faction";
 import { BillVoteSection } from "../../shared/components/bill-vote-section";
-import { BILL_VOTE_SNAPSHOTS } from "../../shared/data/bill-vote-snapshots";
 import { buildTopicBillDetail } from "../../shared/utils/build-topic-bill-detail";
 import { extractMarkdownSection } from "../../shared/utils/extract-markdown-section";
 import { getBillTopicInterviews } from "../../shared/utils/get-bill-topic-interviews";
 import { getBillPickups } from "../loaders/get-bill-pickups";
+import { getBillVoteSnapshot } from "../loaders/get-bill-vote";
 import { BillPickupsView } from "./bill-pickups-view";
 
 const DETAIL_HEADING = "取り組みの詳細";
@@ -33,10 +33,10 @@ export async function BillPickupDetailView({
   const items = await getBillPickups();
   const item = items.find((item) => item.billId === id);
   if (!item) notFound();
-  const level = await getDifficultyLevel();
-  const voteSnapshot = BILL_VOTE_SNAPSHOTS.find(
-    (snapshot) => snapshot.billId === id
-  );
+  const [level, voteSnapshot] = await Promise.all([
+    getDifficultyLevel(),
+    getBillVoteSnapshot(id),
+  ]);
   const [content, hardContent, articles, politicians] = await Promise.all([
     getBillContentWithDifficulty(id, "normal"),
     level === "hard"

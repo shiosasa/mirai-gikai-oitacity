@@ -878,6 +878,59 @@ export type Database = {
           },
         ]
       }
+      bill_votes: {
+        Row: {
+          bill_id: string
+          bill_number: string
+          created_at: string
+          decision_date: string
+          id: string
+          meeting: string
+          scope_note: string | null
+          source_page: number
+          source_url: string
+          target_title: string
+          updated_at: string
+          votes: Json
+        }
+        Insert: {
+          bill_id: string
+          bill_number: string
+          created_at?: string
+          decision_date: string
+          id?: string
+          meeting: string
+          scope_note?: string | null
+          source_page?: number
+          source_url: string
+          target_title: string
+          updated_at?: string
+          votes?: Json
+        }
+        Update: {
+          bill_id?: string
+          bill_number?: string
+          created_at?: string
+          decision_date?: string
+          id?: string
+          meeting?: string
+          scope_note?: string | null
+          source_page?: number
+          source_url?: string
+          target_title?: string
+          updated_at?: string
+          votes?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bill_votes_bill_id_fkey"
+            columns: ["bill_id"]
+            isOneToOne: true
+            referencedRelation: "bills"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bills: {
         Row: {
           bill_number: string
