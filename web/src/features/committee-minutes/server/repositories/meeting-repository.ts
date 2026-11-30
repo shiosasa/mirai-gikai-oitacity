@@ -7,6 +7,7 @@ import {
   linkSessionBills,
   type TopicBillReference,
 } from "../../shared/utils/link-session-bills";
+import { sortMeetingSessionsDesc } from "../../shared/utils/sort-meeting-sessions";
 
 export type SessionAttendees = {
   chair: string | null;
@@ -71,7 +72,10 @@ function mapMeeting(
   }[],
   topicReferences: TopicBillReference[]
 ): MeetingSummary {
-  const firstSession = row.meeting_sessions?.[0];
+  const sortedSessions = sortMeetingSessionsDesc(
+    Array.isArray(row.meeting_sessions) ? row.meeting_sessions : []
+  );
+  const firstSession = sortedSessions[0];
   const targetDate = firstSession?.date || row.date || "";
 
   return {
@@ -80,22 +84,20 @@ function mapMeeting(
     meetingType: row.meeting_type === "委員会" ? "委員会" : "本会議",
     date: targetDate,
     term: row.term ?? "",
-    sessions: Array.isArray(row.meeting_sessions)
-      ? row.meeting_sessions.map((session) => ({
-          ...session,
-          bills: session.bills
-            ? linkSessionBills(
-                session.bills,
-                publishedBills,
-                row.title,
-                session.date,
-                session.id,
-                topicReferences,
-                row.term
-              )
-            : session.bills,
-        }))
-      : [],
+    sessions: sortedSessions.map((session) => ({
+      ...session,
+      bills: session.bills
+        ? linkSessionBills(
+            session.bills,
+            publishedBills,
+            row.title,
+            session.date,
+            session.id,
+            topicReferences,
+            row.term
+          )
+        : session.bills,
+    })),
   };
 }
 
@@ -112,8 +114,8 @@ export async function findAllMeetings(): Promise<MeetingSummary[]> {
       "id, title, meeting_type, date, term, created_at, meeting_sessions (*)"
     )
     .order("date", { ascending: false })
-    .order("date", { referencedTable: "meeting_sessions", ascending: true })
-    .order("id", { referencedTable: "meeting_sessions", ascending: true });
+    .order("date", { referencedTable: "meeting_sessions", ascending: false })
+    .order("id", { referencedTable: "meeting_sessions", ascending: false });
 
   if (error) {
     if (isMissingTableError(error)) return [];
