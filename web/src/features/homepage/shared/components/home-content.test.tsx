@@ -35,7 +35,12 @@ describe("editable homepage rendering", () => {
         key.endsWith("Url") || key.endsWith("Image")
           ? `https://example.com/${marker}.png`
           : marker;
-      const content = { ...homepageDefaults, [key]: value };
+      const content = {
+        ...homepageDefaults,
+        [key]: value,
+        budgetUrl: "https://example.com/budget",
+        ...(key === "budgetUrl" ? { budgetUrl: value } : {}),
+      };
       const html = renderToStaticMarkup(
         <>
           <Hero content={content} />
@@ -45,16 +50,22 @@ describe("editable homepage rendering", () => {
             content={content}
           />
           <HomeCouncilHeading content={content} />
-          {(["questions", "topics", "committees", "politicians"] as const).map(
-            (kind) => (
-              <HomeGuideBanner
-                key={kind}
-                kind={kind}
-                content={content}
-                sessionSlug="r8"
-              />
-            )
-          )}
+          {(
+            [
+              "questions",
+              "topics",
+              "committees",
+              "politicians",
+              "budget",
+            ] as const
+          ).map((kind) => (
+            <HomeGuideBanner
+              key={kind}
+              kind={kind}
+              content={content}
+              sessionSlug={key === "questionsUrl" ? undefined : "r8"}
+            />
+          ))}
           <OitaCityIntroduction content={content} />
           <About content={content} />
         </>
@@ -95,8 +106,34 @@ describe("editable homepage rendering", () => {
         sessionSlug="r8"
       />
     );
-    expect(html).toContain('href="/sessions/r8/questions"');
+    expect(html).toContain('href="/general-questions"');
     expect(html).toContain("&lt;script&gt;");
     expect(html).not.toContain("<script>");
+  });
+  it("does not render budget banner when budgetUrl is empty", () => {
+    const html = renderToStaticMarkup(
+      <HomeGuideBanner
+        kind="budget"
+        content={{
+          ...homepageDefaults,
+          budgetUrl: "",
+        }}
+      />
+    );
+    expect(html).toBe("");
+  });
+  it("renders budget banner when budgetUrl is specified", () => {
+    const html = renderToStaticMarkup(
+      <HomeGuideBanner
+        kind="budget"
+        content={{
+          ...homepageDefaults,
+          budgetTitle: "令和8年度 予算ビュー",
+          budgetUrl: "/budget",
+        }}
+      />
+    );
+    expect(html).toContain("令和8年度 予算ビュー");
+    expect(html).toContain('href="/budget"');
   });
 });

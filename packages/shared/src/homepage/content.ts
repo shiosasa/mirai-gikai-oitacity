@@ -114,6 +114,24 @@ export const homepageFields = {
     kind: "link",
     value: "/politicians",
   },
+  budgetTitle: {
+    section: "案内バナー",
+    label: "予算ビューの見出し",
+    kind: "text",
+    value: "予算ビュー",
+  },
+  budgetDescription: {
+    section: "案内バナー",
+    label: "予算ビューの説明",
+    kind: "body",
+    value: "大分市の予算の使い道や重点施策をわかりやすく解説します",
+  },
+  budgetUrl: {
+    section: "案内バナー",
+    label: "予算ビューのリンク先（空欄で非表示）",
+    kind: "optional-link",
+    value: "",
+  },
   cityBadge: {
     section: "大分市紹介",
     label: "紹介ラベル",
@@ -404,15 +422,17 @@ export function parseHomepageRevision(value: unknown): number {
 
 export function homepageGuide(
   content: HomepageContent,
-  kind: "questions" | "topics" | "committees" | "politicians",
+  kind: "questions" | "topics" | "committees" | "politicians" | "budget",
   sessionSlug?: string
 ) {
   return {
     title: content[`${kind}Title`],
     description: content[`${kind}Description`],
     url:
-      content[`${kind}Url`] ||
-      (sessionSlug ? `/sessions/${sessionSlug}/questions` : ""),
+      kind === "questions"
+        ? content.questionsUrl ||
+          (sessionSlug ? `/sessions/${sessionSlug}/questions` : "")
+        : content[`${kind}Url`],
   };
 }
 
