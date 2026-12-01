@@ -146,6 +146,14 @@ export async function HomeView() {
         </Container>
       )}
 
+      {/* 予算ビューバナー */}
+
+      {content.budgetUrl && (
+        <Container className="pt-3">
+          <HomeGuideBanner content={content} kind="budget" />
+        </Container>
+      )}
+
       {/* 委員会バナー */}
 
       <Container className="pt-3">

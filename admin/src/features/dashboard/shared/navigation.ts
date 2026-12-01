@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   Bell,
   BookOpen,
   CalendarDays,
@@ -47,6 +48,12 @@ export const contentLinks = [
     label: "一般質問",
     description: "一般質問の要約・一問一答・議事録リンク・公開状態を更新",
     icon: MessagesSquare,
+  },
+  {
+    href: "/budget-view",
+    label: "予算ビュー",
+    description: "予算ビューのリンク先・案内文を更新（未入力時は非公開）",
+    icon: BarChart3,
   },
   {
     href: "/press-conferences",

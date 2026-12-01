@@ -4,6 +4,7 @@ import {
 } from "@mirai-gikai/shared/homepage/content";
 import {
   ArrowRight,
+  BarChart3,
   MessageSquare,
   Newspaper,
   User,
@@ -16,6 +17,7 @@ const icons = {
   topics: Newspaper,
   committees: Users,
   politicians: User,
+  budget: BarChart3,
 };
 
 export function HomeCouncilHeading({ content }: { content: HomepageContent }) {
@@ -45,9 +47,12 @@ export function HomeGuideBanner({
     kind === "questions" && sessionSlug ? "/general-questions" : guide.url;
   const Icon = icons[kind];
   if (!targetUrl) return null;
+  const isExternal =
+    targetUrl.startsWith("http://") || targetUrl.startsWith("https://");
   return (
     <Link
       href={targetUrl}
+      {...(isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       className="flex items-center justify-between gap-4 bg-card border border-border rounded-lg px-5 py-4 hover:border-primary transition-colors"
     >
       <div className="flex items-start gap-3">

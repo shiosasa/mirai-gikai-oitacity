@@ -11,7 +11,7 @@ import {
 describe("homepage content", () => {
   it("accepts every existing field and preserves the initial content", () => {
     expect(parseHomepageContent(homepageDefaults)).toEqual(homepageDefaults);
-    expect(homepageKeys).toHaveLength(49);
+    expect(homepageKeys).toHaveLength(52);
   });
   it("trims input and preserves intentional body line breaks", () => {
     expect(
@@ -86,6 +86,21 @@ describe("homepage content", () => {
       ).url
     ).toBe("/committees");
     expect(homepageGuide(homepageDefaults, "questions").url).toBe("");
+  });
+  it("returns budget link when set, and empty when unset", () => {
+    expect(homepageGuide(homepageDefaults, "budget").url).toBe("");
+    expect(
+      homepageGuide(
+        { ...homepageDefaults, budgetUrl: "/budget" },
+        "budget"
+      ).url
+    ).toBe("/budget");
+    expect(
+      homepageGuide(
+        { ...homepageDefaults, budgetUrl: "https://example.com/budget" },
+        "budget"
+      ).url
+    ).toBe("https://example.com/budget");
   });
   it("validates optimistic concurrency revisions", () => {
     expect(parseHomepageRevision(0)).toBe(0);
