@@ -19,6 +19,12 @@ import type {
 } from "@/features/ai-collection/shared/types";
 
 export async function POST(request: Request) {
+  if (process.env.VERCEL) {
+    return NextResponse.json(
+      { error: "本番環境では利用できません" },
+      { status: 403 }
+    );
+  }
   try {
     const body = (await request.json()) as {
       startDate?: string;

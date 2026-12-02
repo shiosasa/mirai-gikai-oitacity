@@ -47,6 +47,12 @@ export async function POST(
   _request: Request,
   { params }: { params: Promise<{ runId: string }> }
 ) {
+  if (process.env.VERCEL) {
+    return NextResponse.json(
+      { error: "本番環境では利用できません" },
+      { status: 403 }
+    );
+  }
   const { runId } = await params;
 
   try {

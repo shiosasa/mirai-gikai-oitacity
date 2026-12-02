@@ -4,8 +4,8 @@ import { createAdminClient } from "@mirai-gikai/supabase";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/features/auth/server/lib/auth-server";
 import { invalidateWebCache } from "@/lib/utils/cache-invalidation";
-import { loadRun } from "../utils/storage";
 import { findFactionByName } from "../utils/faction-matching";
+import { loadRun } from "../utils/storage";
 
 type ReapplyStancesInput = {
   runId: string;
@@ -30,6 +30,14 @@ export async function reapplyStances(
 ): Promise<ReapplyResult> {
   try {
     await requireAdmin();
+    if (process.env.VERCEL) {
+      return {
+        success: false,
+        appliedCount: 0,
+        warnings: [],
+        error: "本番環境ではこの方法で会派見解を更新できません",
+      };
+    }
 
     const run = await loadRun(input.runId);
     if (!run) {

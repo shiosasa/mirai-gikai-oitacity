@@ -11,12 +11,12 @@ import { createAdminClient } from "@mirai-gikai/supabase";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/features/auth/server/lib/auth-server";
 import { invalidateWebCache } from "@/lib/utils/cache-invalidation";
-import { loadRun } from "../utils/storage";
-import {
-  findFactionByName,
-  type FactionRecord,
-} from "../utils/faction-matching";
 import type { BillFieldOverride, DraftBill } from "../../shared/types";
+import {
+  type FactionRecord,
+  findFactionByName,
+} from "../utils/faction-matching";
+import { loadRun } from "../utils/storage";
 
 type ApplyDraftsInput = {
   runId: string;
@@ -36,6 +36,14 @@ export async function applyDrafts(
 ): Promise<ApplyResult> {
   try {
     await requireAdmin();
+    if (process.env.VERCEL) {
+      return {
+        success: false,
+        appliedCount: 0,
+        warnings: [],
+        error: "本番環境ではこの方法で議案を更新できません",
+      };
+    }
 
     const run = await loadRun(input.runId);
     if (!run) {

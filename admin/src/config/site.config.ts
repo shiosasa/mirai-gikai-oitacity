@@ -8,7 +8,5 @@ export const siteConfig = {
   councilName: "大分市議会",
   councilBaseUrl: "https://mirai-gikai-oitacity-web.vercel.app/",
   councilBillsDetailUrl:
-    "https://mirai-gikai-oitacity-web.vercel.app/committees",
-  councilFactionExamples:
-    "大分市議会、みらいぎかいっち、おおいた、おんせん県、大友宗麟",
+    "https://www.city.oita.oita.jp/shigikai/honkaigi/yotegian/index.html",
 } as const;

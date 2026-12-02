@@ -34,6 +34,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_collection_runs: {
+        Row: {
+          created_at: string
+          id: string
+          run: Json
+        }
+        Insert: {
+          created_at?: string
+          id: string
+          run: Json
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          run?: Json
+        }
+        Relationships: []
+      }
       portal_sites: {
         Row: {
           id: string
