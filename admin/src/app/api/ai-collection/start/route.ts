@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { buildPrompt } from "@/features/ai-collection/server/utils/build-prompt";
 import { getExistingBillNumbers } from "@/features/ai-collection/server/loaders/get-existing-bill-names";
+import { buildPrompt } from "@/features/ai-collection/server/utils/build-prompt";
 import {
   ClaudeUsageLimitError,
   cleanupTempFile,
@@ -19,6 +19,12 @@ import type {
 } from "@/features/ai-collection/shared/types";
 
 export async function POST(request: Request) {
+  if (process.env.VERCEL) {
+    return NextResponse.json(
+      { error: "本番環境では利用できません" },
+      { status: 403 }
+    );
+  }
   try {
     const body = (await request.json()) as {
       startDate?: string;
