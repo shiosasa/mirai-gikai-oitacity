@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { OitaPhotoBackground } from "@/components/layouts/oita-photo-background";
 import { Button } from "@/components/ui/button";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
+import { getLoadMoreState, getNextVisibleCount } from "@/lib/utils/load-more";
 import type { BillPickupItem } from "../../shared/utils/build-bill-pickup-items";
 import {
   filterBillPickupItems,
@@ -102,12 +104,16 @@ function getSessionHref(
   return `/committees/${meetingPath}/${meetingId}/${sessionId}`;
 }
 
+const INITIAL_COUNT = 6;
+const STEP_COUNT = 6;
+
 export function BillPickupsView({
   items,
   detailMode = false,
   detailTitle,
 }: Props) {
   const [activeCategory, setActiveCategory] = useState("すべて");
+  const [visibleCount, setVisibleCount] = useState(INITIAL_COUNT);
   const categories = [
     "子育て・教育",
     "安心・安全・防災",
@@ -115,6 +121,10 @@ export function BillPickupsView({
     "まちの仕組み・選挙",
   ];
   const filteredItems = filterBillPickupItems(items, activeCategory);
+  const loadMoreState = getLoadMoreState(filteredItems, visibleCount);
+  const displayedItems = detailMode
+    ? filteredItems
+    : loadMoreState.visibleItems;
 
   return (
     <div className="flex flex-col gap-6">
@@ -159,7 +169,10 @@ export function BillPickupsView({
                   type="button"
                   variant="ghost"
                   aria-pressed={activeCategory === category}
-                  onClick={() => setActiveCategory(category)}
+                  onClick={() => {
+                    setActiveCategory(category);
+                    setVisibleCount(INITIAL_COUNT);
+                  }}
                   className={`h-auto rounded-full border px-4 py-2 text-sm font-semibold ${
                     category === "すべて"
                       ? activeCategory === category
@@ -184,7 +197,7 @@ export function BillPickupsView({
             </p>
           ) : (
             <ul className="flex flex-col gap-4">
-              {filteredItems.map((item) => {
+              {displayedItems.map((item) => {
                 const firstReference = item.references[0];
                 return (
                   <li
@@ -331,6 +344,16 @@ export function BillPickupsView({
                 );
               })}
             </ul>
+          )}
+          {!detailMode && (
+            <LoadMoreButton
+              remainingCount={loadMoreState.remainingCount}
+              onLoadMore={() =>
+                setVisibleCount((prev) =>
+                  getNextVisibleCount(prev, STEP_COUNT, filteredItems.length)
+                )
+              }
+            />
           )}
         </>
       )}

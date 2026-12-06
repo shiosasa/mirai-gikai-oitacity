@@ -1,6 +1,14 @@
+"use client";
+
 import { MessageSquare } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
+import { getLoadMoreState, getNextVisibleCount } from "@/lib/utils/load-more";
 import type { BillDiscussion } from "../../loaders/get-bill-discussions";
+
+const INITIAL_COUNT = 5;
+const STEP_COUNT = 5;
 
 interface BillDiscussionsSectionProps {
   discussions: BillDiscussion[];
@@ -11,11 +19,17 @@ export function BillDiscussionsSection({
   discussions,
   overviewPoints,
 }: BillDiscussionsSectionProps) {
+  const [visibleCount, setVisibleCount] = useState(INITIAL_COUNT);
+
   if (discussions.length === 0) {
     return null;
   }
 
   const hasOverview = overviewPoints && overviewPoints.length > 0;
+  const { visibleItems, remainingCount } = getLoadMoreState(
+    discussions,
+    visibleCount
+  );
 
   return (
     <section className="bg-card rounded-xl p-6">
@@ -48,10 +62,18 @@ export function BillDiscussionsSection({
       )}
 
       <div className="space-y-6">
-        {discussions.map((discussion) => (
+        {visibleItems.map((discussion) => (
           <DiscussionCard key={discussion.id} discussion={discussion} />
         ))}
       </div>
+      <LoadMoreButton
+        remainingCount={remainingCount}
+        onLoadMore={() =>
+          setVisibleCount((prev) =>
+            getNextVisibleCount(prev, STEP_COUNT, discussions.length)
+          )
+        }
+      />
     </section>
   );
 }
