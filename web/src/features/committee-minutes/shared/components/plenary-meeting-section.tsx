@@ -1,6 +1,11 @@
+"use client";
+
 import { CalendarDays, ChevronDown } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
+import { getLoadMoreState, getNextVisibleCount } from "@/lib/utils/load-more";
 import { formatJapaneseDate } from "../utils/format-japanese-date";
 import {
   hasMinutesContent,
@@ -31,11 +36,20 @@ function UpdatingBadge() {
   );
 }
 
+const INITIAL_COUNT = 5;
+const STEP_COUNT = 5;
+
 export function PlenaryMeetingSection({
   meeting,
 }: {
   meeting: PlenaryMeeting;
 }) {
+  const [visibleCount, setVisibleCount] = useState(INITIAL_COUNT);
+  const { visibleItems, remainingCount } = getLoadMoreState(
+    meeting.sessions,
+    visibleCount
+  );
+
   return (
     <section>
       <h2 className="mb-3 flex flex-wrap items-center gap-2 text-lg font-bold text-mirai-text">
@@ -47,78 +61,88 @@ export function PlenaryMeetingSection({
           議事録を更新中です。
         </p>
       ) : (
-        <div className="space-y-3">
-          {meeting.sessions.map((session) => {
-            const isUpdating = !hasMinutesContent(session.content);
+        <>
+          <div className="space-y-3">
+            {visibleItems.map((session) => {
+              const isUpdating = !hasMinutesContent(session.content);
 
-            return (
-              <details
-                key={session.id}
-                className="group border border-mirai-border rounded-lg bg-white hover:border-primary/50 transition-all"
-              >
-                <summary className="flex items-center justify-between p-5 cursor-pointer select-none">
-                  <div className="flex items-center gap-3">
-                    <ChevronDown className="w-5 h-5 text-mirai-text-muted group-open:rotate-180 transition-transform" />
-                    <div>
-                      <div className="flex items-center gap-2 text-xs text-mirai-text-muted mb-1">
-                        <CalendarDays className="w-3.5 h-3.5" />
-                        {formatJapaneseDate(session.date || meeting.date)}
+              return (
+                <details
+                  key={session.id}
+                  className="group border border-mirai-border rounded-lg bg-white hover:border-primary/50 transition-all"
+                >
+                  <summary className="flex items-center justify-between p-5 cursor-pointer select-none">
+                    <div className="flex items-center gap-3">
+                      <ChevronDown className="w-5 h-5 text-mirai-text-muted group-open:rotate-180 transition-transform" />
+                      <div>
+                        <div className="flex items-center gap-2 text-xs text-mirai-text-muted mb-1">
+                          <CalendarDays className="w-3.5 h-3.5" />
+                          {formatJapaneseDate(session.date || meeting.date)}
+                        </div>
+                        <h3 className="flex flex-wrap items-center gap-2 font-bold text-mirai-text">
+                          <NewPostBadge
+                            contentType="meeting_sessions"
+                            contentId={session.id}
+                          />
+                          {session.session_title || meeting.title}
+                          {isUpdating && <UpdatingBadge />}
+                        </h3>
                       </div>
-                      <h3 className="flex flex-wrap items-center gap-2 font-bold text-mirai-text">
-                        <NewPostBadge
-                          contentType="meeting_sessions"
-                          contentId={session.id}
-                        />
-                        {session.session_title || meeting.title}
-                        {isUpdating && <UpdatingBadge />}
-                      </h3>
                     </div>
-                  </div>
-                </summary>
+                  </summary>
 
-                <div className="px-5 pb-5 border-t border-mirai-border pt-4 space-y-4">
-                  {session.summary?.trim() && (
-                    <div>
-                      <h4 className="text-sm font-semibold text-mirai-text mb-2">
-                        📋 かんたんな要約
-                      </h4>
+                  <div className="px-5 pb-5 border-t border-mirai-border pt-4 space-y-4">
+                    {session.summary?.trim() && (
+                      <div>
+                        <h4 className="text-sm font-semibold text-mirai-text mb-2">
+                          📋 かんたんな要約
+                        </h4>
+                        <p className="text-sm text-mirai-text-secondary">
+                          {session.summary}
+                        </p>
+                      </div>
+                    )}
+
+                    {session.decisions?.trim() && (
+                      <div>
+                        <h4 className="text-sm font-semibold text-mirai-text mb-2">
+                          ✅ 決定事項
+                        </h4>
+                        <p className="text-sm text-mirai-text-secondary whitespace-pre-wrap">
+                          {session.decisions}
+                        </p>
+                      </div>
+                    )}
+
+                    {isUpdating && (
                       <p className="text-sm text-mirai-text-secondary">
-                        {session.summary}
+                        議事録を更新中です。
                       </p>
-                    </div>
-                  )}
+                    )}
 
-                  {session.decisions?.trim() && (
-                    <div>
-                      <h4 className="text-sm font-semibold text-mirai-text mb-2">
-                        ✅ 決定事項
-                      </h4>
-                      <p className="text-sm text-mirai-text-secondary whitespace-pre-wrap">
-                        {session.decisions}
-                      </p>
-                    </div>
-                  )}
-
-                  {isUpdating && (
-                    <p className="text-sm text-mirai-text-secondary">
-                      議事録を更新中です。
-                    </p>
-                  )}
-
-                  {hasSessionDetails(session) && (
-                    <Link
-                      href={`/committees/plenary/${meeting.id}/${session.id}`}
-                      className="inline-flex items-center gap-1 text-sm font-medium text-primary-accent hover:text-primary"
-                    >
-                      詳細を見る
-                      <span>→</span>
-                    </Link>
-                  )}
-                </div>
-              </details>
-            );
-          })}
-        </div>
+                    {hasSessionDetails(session) && (
+                      <Link
+                        href={`/committees/plenary/${meeting.id}/${session.id}`}
+                        className="inline-flex items-center gap-1 text-sm font-medium text-primary-accent hover:text-primary"
+                      >
+                        詳細を見る
+                        <span>→</span>
+                      </Link>
+                    )}
+                  </div>
+                </details>
+              );
+            })}
+          </div>
+          <LoadMoreButton
+            remainingCount={remainingCount}
+            onLoadMore={() =>
+              setVisibleCount((prev) =>
+                getNextVisibleCount(prev, STEP_COUNT, meeting.sessions.length)
+              )
+            }
+          />
+        </>
       )}
     </section>
   );

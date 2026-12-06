@@ -1,5 +1,5 @@
+import { FeaturedBillList } from "../../client/components/bill-list/featured-bill-list";
 import type { BillWithContent } from "../../shared/types";
-import { BillCard } from "../../client/components/bill-list/bill-card";
 
 interface FeaturedBillSectionProps {
   bills: BillWithContent[];
@@ -23,11 +23,7 @@ export function FeaturedBillSection({ bills }: FeaturedBillSectionProps) {
       </div>
 
       {/* 注目の議案カード */}
-      <div className="flex flex-col gap-4">
-        {bills.map((bill) => (
-          <BillCard key={bill.id} bill={bill} />
-        ))}
-      </div>
+      <FeaturedBillList bills={bills} />
     </section>
   );
 }

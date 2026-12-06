@@ -1,10 +1,15 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import type { BillWithContent } from "@/features/bills/shared/types";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { CompactBillCard } from "@/features/bills/client/components/bill-list/compact-bill-card";
+import type { BillWithContent } from "@/features/bills/shared/types";
+import { getLoadMoreState, getNextVisibleCount } from "@/lib/utils/load-more";
+
+const INITIAL_COUNT = 10;
+const STEP_COUNT = 10;
 
 type FilterType = "all" | "approved" | "rejected" | "other";
 
@@ -40,8 +45,13 @@ function filterBills(
 
 export function BillListWithStatusFilter({ bills }: Props) {
   const [activeFilter, setActiveFilter] = useState<FilterType>("all");
+  const [visibleCount, setVisibleCount] = useState(INITIAL_COUNT);
   const counts = getFilterCounts(bills);
   const filteredBills = filterBills(bills, activeFilter);
+  const { visibleItems, remainingCount } = getLoadMoreState(
+    filteredBills,
+    visibleCount
+  );
 
   const filters: { key: FilterType; label: string; count: number }[] = [
     { key: "all", label: "ALL", count: counts.all },
@@ -58,7 +68,10 @@ export function BillListWithStatusFilter({ bills }: Props) {
           <Button
             key={filter.key}
             variant="ghost"
-            onClick={() => setActiveFilter(filter.key)}
+            onClick={() => {
+              setActiveFilter(filter.key);
+              setVisibleCount(INITIAL_COUNT);
+            }}
             className={`h-[29px] px-4 py-1.5 rounded-full text-sm font-bold transition-colors ${
               activeFilter === filter.key
                 ? "bg-mirai-gradient text-black hover:bg-mirai-gradient"
@@ -76,13 +89,23 @@ export function BillListWithStatusFilter({ bills }: Props) {
           該当する議案がありません
         </p>
       ) : (
-        <div className="flex flex-col gap-3">
-          {filteredBills.map((bill) => (
-            <Link key={bill.id} href={`/bills/${bill.id}`}>
-              <CompactBillCard bill={bill} />
-            </Link>
-          ))}
-        </div>
+        <>
+          <div className="flex flex-col gap-3">
+            {visibleItems.map((bill) => (
+              <Link key={bill.id} href={`/bills/${bill.id}`}>
+                <CompactBillCard bill={bill} />
+              </Link>
+            ))}
+          </div>
+          <LoadMoreButton
+            remainingCount={remainingCount}
+            onLoadMore={() =>
+              setVisibleCount((prev) =>
+                getNextVisibleCount(prev, STEP_COUNT, filteredBills.length)
+              )
+            }
+          />
+        </>
       )}
     </div>
   );

@@ -2,14 +2,26 @@
 
 import { ArrowRight, CalendarDays, Megaphone } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
+import { getLoadMoreState, getNextVisibleCount } from "@/lib/utils/load-more";
 import type { PressConference } from "../../shared/types";
+
+const INITIAL_COUNT = 6;
+const STEP_COUNT = 6;
 
 type Props = {
   pressConferences: PressConference[];
 };
 
 export function PressConferenceList({ pressConferences }: Props) {
+  const [visibleCount, setVisibleCount] = useState(INITIAL_COUNT);
+  const { visibleItems, remainingCount } = getLoadMoreState(
+    pressConferences,
+    visibleCount
+  );
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
@@ -20,7 +32,7 @@ export function PressConferenceList({ pressConferences }: Props) {
       </div>
 
       <div className="flex flex-col gap-3">
-        {pressConferences.map((pc) => {
+        {visibleItems.map((pc) => {
           const announcements = pc.items.filter(
             (item) => item.itemType === "announcement"
           );
@@ -87,6 +99,14 @@ export function PressConferenceList({ pressConferences }: Props) {
           );
         })}
       </div>
+      <LoadMoreButton
+        remainingCount={remainingCount}
+        onLoadMore={() =>
+          setVisibleCount((prev) =>
+            getNextVisibleCount(prev, STEP_COUNT, pressConferences.length)
+          )
+        }
+      />
     </div>
   );
 }

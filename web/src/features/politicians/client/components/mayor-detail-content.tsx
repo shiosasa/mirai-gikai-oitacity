@@ -1,16 +1,8 @@
 import type { OfficeTerm } from "@mirai-gikai/shared/politicians/office-history";
-import {
-  ArrowLeft,
-  BookOpen,
-  ChevronDown,
-  ExternalLink,
-  Globe,
-  Share2,
-} from "lucide-react";
+import { ArrowLeft, BookOpen, ExternalLink, Globe, Share2 } from "lucide-react";
 import Link from "next/link";
 import { OitaPhotoBackground } from "@/components/layouts/oita-photo-background";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
 import { formatDateJST } from "@/lib/utils/date";
 import { getHttpUrl } from "@/lib/utils/external-url";
 import { OfficeTermList } from "../../shared/components/office-term-list";
@@ -25,6 +17,7 @@ import {
   type PoliticianLinkPlatform,
 } from "../../shared/utils/politician-links";
 import { MayorConferenceArchive } from "./mayor-conference-archive";
+import { MayorProposalList } from "./mayor-proposal-list";
 
 type Props = {
   mayor: MayorProfile | null;
@@ -260,62 +253,7 @@ export function MayorDetailContent({
               提案理由は準備中です。
             </p>
           ) : (
-            <ul className="mt-4 space-y-3">
-              {proposals.map((proposal) => {
-                const sourceUrl = getHttpUrl(
-                  proposal.mayor_proposal_source_url
-                );
-                return (
-                  <li key={proposal.id}>
-                    <details className="group rounded-lg border border-mirai-border bg-card">
-                      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 outline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-                        <h3 className="min-w-0 font-bold text-mirai-text">
-                          <span className="block text-xs font-normal text-mirai-text-secondary">
-                            <NewPostBadge
-                              contentType="meetings"
-                              contentId={proposal.id}
-                            />
-                            {proposal.date && formatDateJST(proposal.date)}
-                          </span>
-                          <span className="mt-1 block">
-                            {proposal.title || "会議名は準備中です"}
-                          </span>
-                        </h3>
-                        <ChevronDown
-                          aria-hidden="true"
-                          className="size-5 shrink-0 text-mirai-text-secondary transition-transform group-open:rotate-180"
-                        />
-                      </summary>
-                      <div className="border-t border-mirai-border px-5 py-5">
-                        <p className="whitespace-pre-line break-words text-sm leading-7 text-mirai-text">
-                          {proposal.mayor_proposal_summary ||
-                            "要約は準備中です。"}
-                        </p>
-                        {proposal.mayor_proposal_source_url && !sourceUrl && (
-                          <p className="mt-3 text-sm text-mirai-text-secondary">
-                            原文のURLを確認できません。
-                          </p>
-                        )}
-                        <a
-                          href={
-                            sourceUrl ??
-                            "https://www.city.oita.oita.jp/shisejoho/kekakuzaise/shinozaise/teanriyu/index.html"
-                          }
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary-accent hover:underline"
-                        >
-                          {sourceUrl
-                            ? "公式サイトで原文を見る"
-                            : "公式サイトで提案理由を探す"}
-                          <ExternalLink aria-hidden="true" className="size-4" />
-                        </a>
-                      </div>
-                    </details>
-                  </li>
-                );
-              })}
-            </ul>
+            <MayorProposalList proposals={proposals} />
           )}
         </section>
 

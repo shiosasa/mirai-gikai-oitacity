@@ -6,6 +6,8 @@ import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
+import { getLoadMoreState, getNextVisibleCount } from "@/lib/utils/load-more";
 import {
   collectOitaQuestionTags,
   filterOitaQuestionsByTag,
@@ -69,6 +71,9 @@ function ExchangeBubble({
   );
 }
 
+const INITIAL_COUNT = 9;
+const STEP_COUNT = 9;
+
 export function OitaPrototypeClient({
   questions,
   initialSelectedId = null,
@@ -77,6 +82,7 @@ export function OitaPrototypeClient({
   initialSelectedId?: string | null;
 }) {
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(INITIAL_COUNT);
   const [selectedId, setSelectedId] = useState<string | null>(
     initialSelectedId
   );
@@ -84,6 +90,10 @@ export function OitaPrototypeClient({
 
   const tags = collectOitaQuestionTags(questions);
   const filteredQuestions = filterOitaQuestionsByTag(questions, selectedTag);
+  const { visibleItems, remainingCount } = getLoadMoreState(
+    filteredQuestions,
+    visibleCount
+  );
   const activeQuestion = selectedId
     ? (questions.find((q) => q.id === selectedId) ?? null)
     : null;
@@ -199,7 +209,10 @@ export function OitaPrototypeClient({
           type="button"
           size="sm"
           variant={selectedTag === null ? "default" : "outline"}
-          onClick={() => setSelectedTag(null)}
+          onClick={() => {
+            setSelectedTag(null);
+            setVisibleCount(INITIAL_COUNT);
+          }}
         >
           すべて ({questions.length})
         </Button>
@@ -209,9 +222,10 @@ export function OitaPrototypeClient({
             type="button"
             size="sm"
             variant={selectedTag === tag ? "default" : "outline"}
-            onClick={() =>
-              setSelectedTag((current) => (current === tag ? null : tag))
-            }
+            onClick={() => {
+              setSelectedTag((current) => (current === tag ? null : tag));
+              setVisibleCount(INITIAL_COUNT);
+            }}
           >
             {tag} ({count})
           </Button>
@@ -222,7 +236,7 @@ export function OitaPrototypeClient({
         aria-label="質問者一覧"
         className="grid gap-4 md:grid-cols-2 lg:grid-cols-3"
       >
-        {filteredQuestions.map((question) => (
+        {visibleItems.map((question) => (
           <Button
             key={question.id}
             type="button"
@@ -280,6 +294,14 @@ export function OitaPrototypeClient({
           </Button>
         ))}
       </section>
+      <LoadMoreButton
+        remainingCount={remainingCount}
+        onLoadMore={() =>
+          setVisibleCount((prev) =>
+            getNextVisibleCount(prev, STEP_COUNT, filteredQuestions.length)
+          )
+        }
+      />
     </div>
   );
 }
