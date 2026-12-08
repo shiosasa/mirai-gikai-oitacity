@@ -7,14 +7,17 @@ import {
   ExternalLink,
   FileEdit,
   Pencil,
+  RefreshCw,
   Sparkles,
   Trash2,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   approveSubmissionAction,
+  checkAllPortalLinksAction,
   deleteSiteAction,
   deleteSubmissionAction,
   toggleSiteFeatureTagAction,
@@ -25,6 +28,7 @@ import type {
   PortalSite,
   PortalSubmission,
 } from "../../server/repositories/portal-repository";
+import { formatBrokenDaysLabel } from "../../shared/utils/portal-link-check";
 import { sortPortalSubmissions } from "../../shared/utils/sort-portal-submissions";
 
 type Props = {
@@ -87,6 +91,11 @@ export function PortalManager({ submissions, sites }: Props) {
   const [selectedSubmission, setSelectedSubmission] =
     useState<PortalSubmission | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isCheckingLinks, setIsCheckingLinks] = useState(false);
+  const brokenSites = useMemo(
+    () => sites.filter((s) => s.is_active && Boolean(s.broken_since)),
+    [sites]
+  );
 
   // 編集・承認用のフォームステート
   const [approveForm, setApproveForm] = useState<{
@@ -282,36 +291,121 @@ export function PortalManager({ submissions, sites }: Props) {
     }
   };
 
+  const handleCheckLinks = async () => {
+    setIsCheckingLinks(true);
+    try {
+      const summary = await checkAllPortalLinksAction();
+      toast.success(
+        `${summary.totalChecked}件をチェックしました（不通: ${summary.brokenCount}件${
+          summary.newlyReportedCount > 0
+            ? ` / 新規報告登録: ${summary.newlyReportedCount}件`
+            : ""
+        }）`
+      );
+      router.refresh();
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "リンクチェックに失敗しました"
+      );
+    } finally {
+      setIsCheckingLinks(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
-      {/* タブ切り替え */}
-      <div className="flex border-b border-gray-200 gap-2">
-        <Button
-          type="button"
-          variant={activeTab === "submissions" ? "default" : "ghost"}
-          onClick={() => setActiveTab("submissions")}
-          className="flex items-center gap-2"
-        >
-          <span>届いた申請・報告</span>
-          {pendingCount > 0 && (
-            <span className="bg-rose-500 text-white text-xs px-2 py-0.5 rounded-full font-bold">
-              {pendingCount}件未対応
+      {/* タブ切り替え＋今すぐリンクチェック */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-2">
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant={activeTab === "submissions" ? "default" : "ghost"}
+            onClick={() => setActiveTab("submissions")}
+            className="flex items-center gap-2"
+          >
+            <span>届いた申請・報告</span>
+            {pendingCount > 0 && (
+              <span className="bg-rose-500 text-white text-xs px-2 py-0.5 rounded-full font-bold">
+                {pendingCount}件未対応
+              </span>
+            )}
+          </Button>
+
+          <Button
+            type="button"
+            variant={activeTab === "sites" ? "default" : "ghost"}
+            onClick={() => setActiveTab("sites")}
+            className="flex items-center gap-2"
+          >
+            <span>掲載中サイト一覧</span>
+            <span className="bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded-full">
+              {sites.length}件
             </span>
-          )}
-        </Button>
+          </Button>
+        </div>
 
         <Button
           type="button"
-          variant={activeTab === "sites" ? "default" : "ghost"}
-          onClick={() => setActiveTab("sites")}
-          className="flex items-center gap-2"
+          variant="outline"
+          size="sm"
+          onClick={handleCheckLinks}
+          disabled={isCheckingLinks}
+          className="flex items-center gap-1.5"
         >
-          <span>掲載中サイト一覧</span>
-          <span className="bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded-full">
-            {sites.length}件
+          <RefreshCw
+            className={`w-4 h-4 ${isCheckingLinks ? "animate-spin" : ""}`}
+          />
+          <span>
+            {isCheckingLinks ? "チェック中..." : "リンク切れを今すぐチェック"}
           </span>
         </Button>
       </div>
+
+      {/* 不通中サイトのサマリー表示（何日不通か一目で確認） */}
+      {brokenSites.length > 0 && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 space-y-2">
+          <div className="flex items-center gap-2 text-sm font-bold text-rose-800">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>不通中のサイト（{brokenSites.length}件）</span>
+          </div>
+          <ul className="space-y-1.5 text-xs text-rose-900">
+            {brokenSites.map((site) => {
+              const daysLabel = formatBrokenDaysLabel(site.broken_since);
+              return (
+                <li
+                  key={site.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/80 px-3 py-2 border border-rose-100"
+                >
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    <span className="font-bold">{site.site_name}</span>
+                    <a
+                      href={site.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-600 hover:underline truncate max-w-xs"
+                    >
+                      {site.url}
+                    </a>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {daysLabel && (
+                      <span className="rounded-full bg-rose-600 px-2 py-0.5 font-bold text-white">
+                        {daysLabel}
+                      </span>
+                    )}
+                    <span className="text-rose-700">
+                      {site.last_check_status ?? "エラー"}
+                      {site.broken_since
+                        ? `（初回: ${site.broken_since.slice(0, 10)}）`
+                        : ""}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       {/* 1. 届いた申請一覧 */}
       {activeTab === "submissions" && (
@@ -543,6 +637,12 @@ export function PortalManager({ submissions, sites }: Props) {
                     {site.is_official && (
                       <span className="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">
                         公式
+                      </span>
+                    )}
+                    {site.broken_since && (
+                      <span className="text-[10px] bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full font-bold">
+                        {formatBrokenDaysLabel(site.broken_since)}（
+                        {site.last_check_status ?? "エラー"}）
                       </span>
                     )}
                   </div>

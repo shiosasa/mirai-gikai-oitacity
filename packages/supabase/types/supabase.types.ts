@@ -68,6 +68,10 @@ export type Database = {
           is_official: boolean
           display_order: number
           is_active: boolean
+          broken_since: string | null
+          broken_notified_at: string | null
+          last_checked_at: string | null
+          last_check_status: string | null
           created_at: string
           updated_at: string
         }
@@ -86,6 +90,10 @@ export type Database = {
           is_official?: boolean
           display_order?: number
           is_active?: boolean
+          broken_since?: string | null
+          broken_notified_at?: string | null
+          last_checked_at?: string | null
+          last_check_status?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -104,6 +112,10 @@ export type Database = {
           is_official?: boolean
           display_order?: number
           is_active?: boolean
+          broken_since?: string | null
+          broken_notified_at?: string | null
+          last_checked_at?: string | null
+          last_check_status?: string | null
           created_at?: string
           updated_at?: string
         }

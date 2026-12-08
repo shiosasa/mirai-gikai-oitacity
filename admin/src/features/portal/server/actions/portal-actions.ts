@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import {
   approvePortalSubmission,
+  checkAllPortalLinks,
   deletePortalSite,
   deletePortalSubmission,
   updatePortalSite,
@@ -109,4 +110,10 @@ export async function deleteSiteAction(siteId: string) {
 export async function deleteSubmissionAction(submissionId: string) {
   await deletePortalSubmission(submissionId);
   revalidatePath("/portal");
+}
+
+export async function checkAllPortalLinksAction() {
+  const summary = await checkAllPortalLinks();
+  revalidatePath("/portal");
+  return summary;
 }
