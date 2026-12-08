@@ -1,5 +1,11 @@
 import "server-only";
 import { createAdminClient } from "@mirai-gikai/supabase";
+import {
+  BROKEN_THRESHOLD_DAYS,
+  BROKEN_THRESHOLD_MS,
+  computePortalSiteLinkUpdate,
+  isReachableHttpStatus,
+} from "../../shared/utils/portal-link-check";
 import { sortPortalSubmissions } from "../../shared/utils/sort-portal-submissions";
 
 export type PortalSubmission = {
@@ -39,6 +45,10 @@ export type PortalSite = {
   is_official: boolean;
   display_order: number;
   is_active: boolean;
+  broken_since: string | null;
+  broken_notified_at: string | null;
+  last_checked_at: string | null;
+  last_check_status: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -194,4 +204,166 @@ export async function deletePortalSubmission(submissionId: string) {
   if (error) {
     throw new Error(`申請・報告の削除に失敗しました: ${error.message}`);
   }
+}
+
+async function fetchPortalUrlOnce(url: string) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch(url, {
+      method: "GET",
+      redirect: "follow",
+      signal: controller.signal,
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (compatible; MiraiGikaiPortalLinkChecker/1.0)",
+        Accept: "text/html,application/xhtml+xml,*/*;q=0.8",
+      },
+    });
+    if (isReachableHttpStatus(res.status)) {
+      return { ok: true, statusLabel: `HTTP ${res.status}` };
+    }
+    return { ok: false, statusLabel: `HTTP ${res.status}` };
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") {
+      return { ok: false, statusLabel: "タイムアウト (10秒)" };
+    }
+    const message = err instanceof Error ? err.message : String(err);
+    return { ok: false, statusLabel: `接続エラー (${message})` };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function checkPortalUrl(url: string) {
+  const first = await fetchPortalUrlOnce(url);
+  if (first.ok) return first;
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  return fetchPortalUrlOnce(url);
+}
+
+export type PortalLinkCheckSummary = {
+  totalChecked: number;
+  brokenCount: number;
+  newlyReportedCount: number;
+};
+
+/**
+ * 掲載中の全ポータルサイトのリンク状態を一括チェックしてDBに保存する。
+ * 5日間以上不通が継続したサイトは portal_submissions (broken / pending) へ自動登録する。
+ */
+export async function checkAllPortalLinks(): Promise<PortalLinkCheckSummary> {
+  const supabase = createAdminClient();
+  const nowIso = new Date().toISOString();
+  const nowMs = Date.parse(nowIso);
+
+  const { data: sites, error: sitesErr } = await supabase
+    .from("portal_sites")
+    .select("*")
+    .eq("is_active", true)
+    .order("display_order", { ascending: true });
+
+  if (sitesErr) {
+    throw new Error(`掲載サイトの取得に失敗しました: ${sitesErr.message}`);
+  }
+
+  const activeSites = (sites ?? []) as unknown as PortalSite[];
+  const outcomes = new Map<string, { ok: boolean; statusLabel: string }>();
+
+  let index = 0;
+  const concurrency = 5;
+  async function worker() {
+    while (index < activeSites.length) {
+      const site = activeSites[index];
+      index += 1;
+      outcomes.set(site.id, await checkPortalUrl(site.url));
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, activeSites.length) }, () =>
+      worker()
+    )
+  );
+
+  const { data: pendingSubs } = await supabase
+    .from("portal_submissions")
+    .select("url")
+    .eq("report_type", "broken")
+    .eq("status", "pending");
+  const pendingUrls = new Set(
+    (pendingSubs ?? []).map((s) => s.url?.trim().toLowerCase()).filter(Boolean)
+  );
+
+  let brokenCount = 0;
+  let newlyReportedCount = 0;
+
+  for (const site of activeSites) {
+    const outcome = outcomes.get(site.id);
+    if (!outcome) continue;
+
+    const update = computePortalSiteLinkUpdate({
+      prevBrokenSince: site.broken_since,
+      prevNotifiedAt: site.broken_notified_at,
+      outcome,
+      nowIso,
+    });
+
+    if (!outcome.ok) {
+      brokenCount += 1;
+      const firstBrokenMs = update.broken_since
+        ? Date.parse(update.broken_since)
+        : nowMs;
+      const elapsedMs = nowMs - firstBrokenMs;
+
+      if (
+        elapsedMs >= BROKEN_THRESHOLD_MS &&
+        !update.broken_notified_at &&
+        update.broken_since
+      ) {
+        const normalizedUrl = site.url.trim().toLowerCase();
+        if (!pendingUrls.has(normalizedUrl)) {
+          const { error: insertErr } = await supabase
+            .from("portal_submissions")
+            .insert({
+              report_type: "broken",
+              prefecture: site.prefecture,
+              municipality: site.municipality,
+              site_name: site.site_name,
+              url: site.url,
+              author_name: site.author_name,
+              author_social_url: site.author_social_url,
+              description: site.description,
+              genres: site.genres,
+              governance_type: site.governance_type,
+              region: site.region,
+              reporter_name: "自動リンクチェック",
+              broken_detail: `${BROKEN_THRESHOLD_DAYS}日間連続でリンク切れを検知しました（初回検知: ${update.broken_since.slice(0, 10)} / 最終結果: ${update.last_check_status}）`,
+              status: "pending",
+            });
+          if (!insertErr) {
+            newlyReportedCount += 1;
+            pendingUrls.add(normalizedUrl);
+          }
+        }
+        update.broken_notified_at = nowIso;
+      }
+    }
+
+    const { error: updateErr } = await supabase
+      .from("portal_sites")
+      .update(update)
+      .eq("id", site.id);
+
+    if (updateErr) {
+      throw new Error(
+        `リンク状態の保存に失敗しました（DBマイグレーション適用済みか確認してください）: ${updateErr.message}`
+      );
+    }
+  }
+
+  return {
+    totalChecked: activeSites.length,
+    brokenCount,
+    newlyReportedCount,
+  };
 }
