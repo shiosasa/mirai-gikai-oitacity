@@ -36,6 +36,10 @@ export default async function GeneralQuestionsPage({
           <p className="text-sm text-mirai-text-secondary">
             暮らしやまちの課題について、議員が市に質問し、市が答えた内容（一般質問）をわかりやすくまとめました。気になるカードを選ぶと、詳しいやりとりや関連する議事録、議員のプロフィールを確認できます。
           </p>
+          <p className="rounded-lg border border-mirai-border bg-mirai-surface p-3 text-xs leading-relaxed text-mirai-text-secondary">
+            ※
+            すべての発言を網羅すると情報量が膨大になり読みづらくなるため、現在は「子育て・教育」「安心・安全・防災」「まちづくり・暮らし」「まちの仕組み・選挙」の4つのテーマに当てはまる質問を同じ基準でAI抽出し、順次掲載しています（令和8年からの記録が対象です）。
+          </p>
         </header>
         {questions.length > 0 ? (
           <OitaPrototypeClient
