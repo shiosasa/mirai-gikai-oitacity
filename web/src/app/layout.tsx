@@ -1,11 +1,12 @@
 import "./globals.css";
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Lexend_Giga, Noto_Sans_JP } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import type { ReactNode } from "react";
 import { siteConfig } from "@/config/site.config";
-import { env } from "@/lib/env";
 import { NewPostProvider } from "@/features/new-posts/client/components/new-post-provider";
+import { env } from "@/lib/env";
 
 const notoSansJP = Noto_Sans_JP({
   variable: "--font-noto-sans-jp",
@@ -82,6 +83,7 @@ export default function RootLayout({
       >
         <NextTopLoader showSpinner={false} color="#2aa693" />
         <NewPostProvider>{children}</NewPostProvider>
+        <Analytics />
       </body>
     </html>
   );
