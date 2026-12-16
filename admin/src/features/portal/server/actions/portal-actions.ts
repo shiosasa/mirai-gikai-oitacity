@@ -2,8 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  buildPortalSiteId,
+  normalizeOptionalText,
+  validateManualSiteInput,
+} from "../../shared/utils/portal-site-form";
+import {
   approvePortalSubmission,
   checkAllPortalLinks,
+  clearPendingPortalSubmissions,
+  createPortalSite,
   deletePortalSite,
   deletePortalSubmission,
   updatePortalSite,
@@ -17,9 +24,12 @@ export async function approveSubmissionAction(formData: FormData) {
   const municipality = formData.get("municipality") as string;
   const siteName = formData.get("siteName") as string;
   const url = formData.get("url") as string;
+  const githubUrl = normalizeOptionalText(formData.get("githubUrl") as string);
   const authorName = formData.get("authorName") as string;
   const authorSocialUrl = (formData.get("authorSocialUrl") as string) || null;
-  const description = formData.get("description") as string;
+  const description = normalizeOptionalText(
+    formData.get("description") as string
+  );
   const region = (formData.get("region") as string) || "関東";
   const governanceType = (formData.get("governanceType") as string) || "市区";
   const genresRaw = formData.get("genres") as string;
@@ -40,9 +50,10 @@ export async function approveSubmissionAction(formData: FormData) {
     municipality,
     site_name: siteName,
     url,
+    github_url: githubUrl,
     author_name: authorName || "有志",
     author_social_url: authorSocialUrl,
-    description: description || siteName,
+    description,
     genres,
     governance_type: governanceType,
     region,
@@ -65,7 +76,8 @@ export async function updateSiteAction(
   updates: {
     site_name?: string;
     url?: string;
-    description?: string;
+    github_url?: string | null;
+    description?: string | null;
     is_active?: boolean;
     author_name?: string;
     author_social_url?: string | null;
@@ -109,6 +121,44 @@ export async function deleteSiteAction(siteId: string) {
 
 export async function deleteSubmissionAction(submissionId: string) {
   await deletePortalSubmission(submissionId);
+  revalidatePath("/portal");
+}
+
+export async function createSiteAction(input: {
+  siteName: string;
+  url: string;
+  prefecture: string;
+  municipality: string;
+  governanceType: string;
+  region: string;
+  githubUrl: string;
+  authorName?: string;
+  description?: string;
+  genres: string[];
+}) {
+  const validation = validateManualSiteInput(input);
+  if (!validation.ok) {
+    throw new Error(validation.error);
+  }
+
+  await createPortalSite({
+    id: buildPortalSiteId(),
+    site_name: input.siteName.trim(),
+    url: input.url.trim(),
+    prefecture: input.prefecture.trim() || "全国",
+    municipality: input.municipality.trim(),
+    governance_type: input.governanceType || "市区",
+    region: input.region || "関東",
+    github_url: input.githubUrl.trim(),
+    author_name: normalizeOptionalText(input.authorName) ?? "運営登録",
+    description: normalizeOptionalText(input.description),
+    genres: input.genres,
+  });
+  revalidatePath("/portal");
+}
+
+export async function clearPendingSubmissionsAction() {
+  await clearPendingPortalSubmissions();
   revalidatePath("/portal");
 }
 
