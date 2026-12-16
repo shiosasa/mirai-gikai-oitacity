@@ -15,6 +15,7 @@ export type PortalSubmission = {
   municipality: string | null;
   site_name: string;
   url: string | null;
+  github_url?: string | null;
   author_name: string | null;
   author_social_url: string | null;
   description: string | null;
@@ -36,9 +37,10 @@ export type PortalSite = {
   municipality: string;
   site_name: string;
   url: string;
+  github_url: string | null;
   author_name: string;
   author_social_url: string | null;
-  description: string;
+  description: string | null;
   genres: string[];
   governance_type: string;
   region: string;
@@ -98,9 +100,10 @@ export async function approvePortalSubmission(
     municipality: string;
     site_name: string;
     url: string;
+    github_url?: string | null;
     author_name: string;
     author_social_url?: string | null;
-    description: string;
+    description?: string | null;
     genres: string[];
     governance_type: string;
     region: string;
@@ -111,6 +114,8 @@ export async function approvePortalSubmission(
   // 1. サイトテーブルに登録（または更新）
   const { error: siteError } = await supabase.from("portal_sites").upsert({
     ...siteData,
+    description: siteData.description ?? null,
+    github_url: siteData.github_url ?? null,
     updated_at: new Date().toISOString(),
   });
 
@@ -366,4 +371,51 @@ export async function checkAllPortalLinks(): Promise<PortalLinkCheckSummary> {
     brokenCount,
     newlyReportedCount,
   };
+}
+
+/**
+ * 運営者による手動サイト新規登録
+ */
+export async function createPortalSite(siteData: {
+  id: string;
+  prefecture: string;
+  municipality: string;
+  site_name: string;
+  url: string;
+  github_url: string | null;
+  author_name: string;
+  author_social_url?: string | null;
+  description?: string | null;
+  genres: string[];
+  governance_type: string;
+  region: string;
+}) {
+  const supabase = createAdminClient();
+  const nowIso = new Date().toISOString();
+  const { error } = await supabase.from("portal_sites").insert({
+    ...siteData,
+    description: siteData.description ?? null,
+    author_social_url: siteData.author_social_url ?? null,
+    is_active: true,
+    updated_at: nowIso,
+  });
+
+  if (error) {
+    throw new Error(`サイトの登録に失敗しました: ${error.message}`);
+  }
+}
+
+/**
+ * 未確認（pending）の申請・候補を一括削除
+ */
+export async function clearPendingPortalSubmissions() {
+  const supabase = createAdminClient();
+  const { error } = await supabase
+    .from("portal_submissions")
+    .delete()
+    .eq("status", "pending");
+
+  if (error) {
+    throw new Error(`未確認候補の一括削除に失敗しました: ${error.message}`);
+  }
 }

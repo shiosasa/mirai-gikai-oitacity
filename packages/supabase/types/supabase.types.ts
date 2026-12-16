@@ -61,7 +61,8 @@ export type Database = {
           url: string
           author_name: string
           author_social_url: string | null
-          description: string
+          description: string | null
+          github_url: string | null
           genres: string[]
           governance_type: string
           region: string
@@ -83,7 +84,8 @@ export type Database = {
           url: string
           author_name: string
           author_social_url?: string | null
-          description: string
+          description?: string | null
+          github_url?: string | null
           genres?: string[]
           governance_type?: string
           region?: string
@@ -105,7 +107,8 @@ export type Database = {
           url?: string
           author_name?: string
           author_social_url?: string | null
-          description?: string
+          description?: string | null
+          github_url?: string | null
           genres?: string[]
           governance_type?: string
           region?: string
@@ -132,6 +135,7 @@ export type Database = {
           author_name: string | null
           author_social_url: string | null
           description: string | null
+          github_url: string | null
           genres: string[]
           governance_type: string
           region: string
@@ -153,6 +157,7 @@ export type Database = {
           author_name?: string | null
           author_social_url?: string | null
           description?: string | null
+          github_url?: string | null
           genres?: string[]
           governance_type?: string
           region?: string
@@ -174,6 +179,7 @@ export type Database = {
           author_name?: string | null
           author_social_url?: string | null
           description?: string | null
+          github_url?: string | null
           genres?: string[]
           governance_type?: string
           region?: string

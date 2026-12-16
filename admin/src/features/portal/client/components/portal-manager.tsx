@@ -7,6 +7,7 @@ import {
   ExternalLink,
   FileEdit,
   Pencil,
+  Plus,
   RefreshCw,
   Sparkles,
   Trash2,
@@ -18,6 +19,8 @@ import { Button } from "@/components/ui/button";
 import {
   approveSubmissionAction,
   checkAllPortalLinksAction,
+  clearPendingSubmissionsAction,
+  createSiteAction,
   deleteSiteAction,
   deleteSubmissionAction,
   toggleSiteFeatureTagAction,
@@ -29,6 +32,7 @@ import type {
   PortalSubmission,
 } from "../../server/repositories/portal-repository";
 import { formatBrokenDaysLabel } from "../../shared/utils/portal-link-check";
+import { validateManualSiteInput } from "../../shared/utils/portal-site-form";
 import { sortPortalSubmissions } from "../../shared/utils/sort-portal-submissions";
 
 type Props = {
@@ -39,6 +43,7 @@ type Props = {
 type SiteEditForm = {
   siteName: string;
   url: string;
+  githubUrl: string;
   prefecture: string;
   municipality: string;
   governanceType: string;
@@ -47,6 +52,20 @@ type SiteEditForm = {
   authorSocialUrl: string;
   description: string;
   genres: string[];
+};
+
+const INITIAL_CREATE_FORM: SiteEditForm = {
+  siteName: "",
+  url: "",
+  githubUrl: "",
+  prefecture: "",
+  municipality: "",
+  governanceType: "市区",
+  region: "関東",
+  authorName: "",
+  authorSocialUrl: "",
+  description: "",
+  genres: [],
 };
 
 export const EDITABLE_PORTAL_TAGS = [
@@ -72,13 +91,14 @@ function toSiteEditForm(site: PortalSite): SiteEditForm {
   return {
     siteName: site.site_name,
     url: site.url,
+    githubUrl: site.github_url ?? "",
     prefecture: site.prefecture,
     municipality: site.municipality,
     governanceType: site.governance_type,
     region: site.region,
     authorName: site.author_name,
     authorSocialUrl: site.author_social_url ?? "",
-    description: site.description,
+    description: site.description ?? "",
     genres: Array.isArray(site.genres) ? [...site.genres] : [],
   };
 }
@@ -102,6 +122,7 @@ export function PortalManager({ submissions, sites }: Props) {
     siteId: string;
     siteName: string;
     url: string;
+    githubUrl: string;
     prefecture: string;
     municipality: string;
     governanceType: string;
@@ -114,6 +135,7 @@ export function PortalManager({ submissions, sites }: Props) {
     siteId: "",
     siteName: "",
     url: "",
+    githubUrl: "",
     prefecture: "",
     municipality: "",
     governanceType: "市区",
@@ -125,6 +147,9 @@ export function PortalManager({ submissions, sites }: Props) {
   });
   const [editingSite, setEditingSite] = useState<PortalSite | null>(null);
   const [siteForm, setSiteForm] = useState<SiteEditForm | null>(null);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [createForm, setCreateForm] =
+    useState<SiteEditForm>(INITIAL_CREATE_FORM);
   const [updatingTagKey, setUpdatingTagKey] = useState<string | null>(null);
 
   const pendingCount = submissions.filter((s) => s.status === "pending").length;
@@ -147,6 +172,7 @@ export function PortalManager({ submissions, sites }: Props) {
       siteId: sub.site_name ? `site-${Date.now()}` : "",
       siteName: sub.site_name || "",
       url: sub.url || "",
+      githubUrl: sub.github_url || "",
       prefecture: sub.prefecture || "",
       municipality: sub.municipality || "",
       governanceType: sub.governance_type || "市区",
@@ -169,6 +195,7 @@ export function PortalManager({ submissions, sites }: Props) {
       formData.set("siteId", approveForm.siteId);
       formData.set("siteName", approveForm.siteName);
       formData.set("url", approveForm.url);
+      formData.set("githubUrl", approveForm.githubUrl);
       formData.set("prefecture", approveForm.prefecture);
       formData.set("municipality", approveForm.municipality);
       formData.set("governanceType", approveForm.governanceType);
@@ -230,13 +257,14 @@ export function PortalManager({ submissions, sites }: Props) {
       await updateSiteAction(editingSite.id, {
         site_name: siteForm.siteName.trim(),
         url: siteForm.url.trim(),
+        github_url: siteForm.githubUrl.trim() || null,
         prefecture: siteForm.prefecture.trim(),
         municipality: siteForm.municipality.trim(),
         governance_type: siteForm.governanceType,
         region: siteForm.region,
         author_name: siteForm.authorName.trim(),
         author_social_url: siteForm.authorSocialUrl.trim() || null,
-        description: siteForm.description.trim(),
+        description: siteForm.description.trim() || null,
         genres: siteForm.genres,
       });
       setEditingSite(null);
@@ -255,6 +283,68 @@ export function PortalManager({ submissions, sites }: Props) {
       await deleteSiteAction(site.id);
     } catch (err) {
       alert(`エラー: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
+  const handleClearPendingSubmissions = async () => {
+    if (
+      !confirm(
+        `未対応の候補（${pendingCount}件）をすべて削除しますか？この操作は取り消せません。`
+      )
+    ) {
+      return;
+    }
+    setIsProcessing(true);
+    try {
+      await clearPendingSubmissionsAction();
+      toast.success("未確認候補を一括削除しました");
+      router.refresh();
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "一括削除に失敗しました"
+      );
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleCreateSiteSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const validation = validateManualSiteInput({
+      siteName: createForm.siteName,
+      url: createForm.url,
+      municipality: createForm.municipality,
+      githubUrl: createForm.githubUrl,
+    });
+    if (!validation.ok) {
+      alert(validation.error);
+      return;
+    }
+
+    setIsProcessing(true);
+    try {
+      await createSiteAction({
+        siteName: createForm.siteName,
+        url: createForm.url,
+        prefecture: createForm.prefecture,
+        municipality: createForm.municipality,
+        governanceType: createForm.governanceType,
+        region: createForm.region,
+        githubUrl: createForm.githubUrl,
+        authorName: createForm.authorName,
+        description: createForm.description,
+        genres: createForm.genres,
+      });
+      toast.success("サイトを登録しました");
+      setIsCreateModalOpen(false);
+      setCreateForm(INITIAL_CREATE_FORM);
+      router.refresh();
+    } catch (err) {
+      alert(
+        `登録に失敗しました: ${err instanceof Error ? err.message : String(err)}`
+      );
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -410,6 +500,29 @@ export function PortalManager({ submissions, sites }: Props) {
       {/* 1. 届いた申請一覧 */}
       {activeTab === "submissions" && (
         <div className="space-y-4">
+          {pendingCount > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3">
+              <p className="text-xs text-gray-600">
+                未対応の申請・自動検出候補が{" "}
+                <span className="font-bold text-gray-900">
+                  {pendingCount}件
+                </span>{" "}
+                あります
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isProcessing}
+                onClick={handleClearPendingSubmissions}
+                className="text-xs text-rose-700 border-rose-200 hover:bg-rose-50"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                未確認候補を一括削除（クリア）
+              </Button>
+            </div>
+          )}
+
           {sortedSubmissions.length === 0 ? (
             <div className="bg-white rounded-xl p-12 text-center text-gray-400 border border-gray-200">
               現在、届いている申請・報告はありません。
@@ -491,6 +604,23 @@ export function PortalManager({ submissions, sites }: Props) {
                           className="text-blue-600 hover:underline inline-flex items-center gap-1"
                         >
                           {sub.url}
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+                    )}
+
+                    {sub.github_url && (
+                      <div className="text-xs">
+                        <span className="font-semibold text-gray-500 mr-1">
+                          GitHub:
+                        </span>
+                        <a
+                          href={sub.github_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-blue-600 hover:underline inline-flex items-center gap-1"
+                        >
+                          {sub.github_url}
                           <ExternalLink className="w-3 h-3" />
                         </a>
                       </div>
@@ -615,9 +745,28 @@ export function PortalManager({ submissions, sites }: Props) {
       {/* 2. 掲載中サイト一覧 */}
       {activeTab === "sites" && (
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
-          <div className="p-4 bg-gray-50 border-b border-gray-200 flex justify-between items-center text-xs font-bold text-gray-500">
-            <span>掲載サイト（全{sites.length}件）</span>
-            <span>内容の修正と公開・非公開を切り替えられます</span>
+          <div className="p-4 bg-gray-50 border-b border-gray-200 flex flex-wrap justify-between items-center gap-2 text-xs font-bold text-gray-500">
+            <span>
+              掲載サイト（全{sites.length}件 / 公開中{" "}
+              {sites.filter((s) => s.is_active).length}件）
+            </span>
+            <div className="flex items-center gap-3">
+              <span className="hidden sm:inline font-normal">
+                内容の修正・GitHub登録・公開切替を行えます
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  setCreateForm(INITIAL_CREATE_FORM);
+                  setIsCreateModalOpen(true);
+                }}
+                className="text-xs"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                手動でサイトを登録
+              </Button>
+            </div>
           </div>
 
           <div className="divide-y divide-gray-100">
@@ -658,8 +807,27 @@ export function PortalManager({ submissions, sites }: Props) {
                     </a>
                     <span className="ml-3">製作者: {site.author_name}</span>
                   </div>
+                  <div className="text-xs text-gray-500">
+                    GitHub:{" "}
+                    {site.github_url ? (
+                      <a
+                        href={site.github_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:underline text-blue-600 inline-flex items-center gap-1"
+                      >
+                        {site.github_url}
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    ) : (
+                      <span className="text-amber-700">
+                        未登録（編集から追記可能）
+                      </span>
+                    )}
+                  </div>
                   <p className="text-xs text-gray-600 line-clamp-1">
-                    {site.description}
+                    {site.description ||
+                      "（紹介文なし：OGPまたは定型文を自動表示）"}
                   </p>
                   {/* 特徴タグ ボタン（紹介カード上で直接タグを付与・解除可能） */}
                   <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
@@ -714,7 +882,7 @@ export function PortalManager({ submissions, sites }: Props) {
                     onClick={() => handleToggleActive(site)}
                     className="text-xs"
                   >
-                    {site.is_active ? "公開中" : "非公開"}
+                    {site.is_active ? "公開中" : "非公開・アーカイブ"}
                   </Button>
                   <Button
                     type="button"
@@ -824,6 +992,24 @@ export function PortalManager({ submissions, sites }: Props) {
                   className="w-full px-3 py-2 border rounded-lg"
                 />
               </div>
+              <div>
+                <label
+                  htmlFor="edit-github-url"
+                  className="block font-bold text-gray-700 mb-1"
+                >
+                  フォーク元 GitHub リポジトリ URL
+                </label>
+                <input
+                  id="edit-github-url"
+                  type="url"
+                  placeholder="https://github.com/owner/repo"
+                  value={siteForm.githubUrl}
+                  onChange={(event) =>
+                    setSiteForm({ ...siteForm, githubUrl: event.target.value })
+                  }
+                  className="w-full px-3 py-2 border rounded-lg"
+                />
+              </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label
@@ -921,12 +1107,11 @@ export function PortalManager({ submissions, sites }: Props) {
                   htmlFor="edit-desc"
                   className="block font-bold text-gray-700 mb-1"
                 >
-                  紹介文
+                  紹介文（任意・空欄時はOGPまたは定型文を自動表示）
                 </label>
                 <textarea
                   id="edit-desc"
                   rows={4}
-                  required
                   value={siteForm.description}
                   onChange={(event) =>
                     setSiteForm({
@@ -1095,6 +1280,28 @@ export function PortalManager({ submissions, sites }: Props) {
                 />
               </div>
 
+              <div>
+                <label
+                  htmlFor="approve-github-url"
+                  className="block font-bold text-gray-700 mb-1"
+                >
+                  フォーク元 GitHub リポジトリ URL
+                </label>
+                <input
+                  id="approve-github-url"
+                  type="url"
+                  placeholder="https://github.com/owner/repo"
+                  value={approveForm.githubUrl}
+                  onChange={(e) =>
+                    setApproveForm({
+                      ...approveForm,
+                      githubUrl: e.target.value,
+                    })
+                  }
+                  className="w-full px-3 py-2 border rounded-lg"
+                />
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label
@@ -1144,12 +1351,11 @@ export function PortalManager({ submissions, sites }: Props) {
                   htmlFor="approve-desc"
                   className="block font-bold text-gray-700 mb-1"
                 >
-                  紹介文
+                  紹介文（任意・空欄時はOGPまたは定型文を自動表示）
                 </label>
                 <textarea
                   id="approve-desc"
                   rows={3}
-                  required
                   value={approveForm.description}
                   onChange={(e) =>
                     setApproveForm({
@@ -1218,6 +1424,272 @@ export function PortalManager({ submissions, sites }: Props) {
                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2 rounded-lg shadow-sm"
                 >
                   {isProcessing ? "登録中..." : "承認して公開リストに追加"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 手動サイト新規登録モーダル */}
+      {isCreateModalOpen && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
+            <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+              <Plus className="w-5 h-5 text-emerald-600" />
+              手動でサイトを登録
+            </h3>
+            <p className="text-xs text-gray-500">
+              公開サイト一覧へ直接新規サイトを追加します。紹介文は空欄でも登録できます。
+            </p>
+            <form
+              onSubmit={handleCreateSiteSubmit}
+              className="space-y-4 text-xs sm:text-sm"
+            >
+              <div>
+                <label
+                  htmlFor="create-sitename"
+                  className="block font-bold text-gray-700 mb-1"
+                >
+                  サイト名 <span className="text-rose-600">*</span>
+                </label>
+                <input
+                  id="create-sitename"
+                  type="text"
+                  required
+                  placeholder="例：みらい議会＠○○市"
+                  value={createForm.siteName}
+                  onChange={(e) =>
+                    setCreateForm({ ...createForm, siteName: e.target.value })
+                  }
+                  className="w-full px-3 py-2 border rounded-lg"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="create-url"
+                  className="block font-bold text-gray-700 mb-1"
+                >
+                  サイトURL <span className="text-rose-600">*</span>
+                </label>
+                <input
+                  id="create-url"
+                  type="url"
+                  required
+                  placeholder="https://example.vercel.app"
+                  value={createForm.url}
+                  onChange={(e) =>
+                    setCreateForm({ ...createForm, url: e.target.value })
+                  }
+                  className="w-full px-3 py-2 border rounded-lg"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="create-github-url"
+                  className="block font-bold text-gray-700 mb-1"
+                >
+                  フォーク元のGitHubリポジトリURL{" "}
+                  <span className="text-rose-600">*</span>
+                </label>
+                <input
+                  id="create-github-url"
+                  type="url"
+                  required
+                  placeholder="https://github.com/owner/repo"
+                  value={createForm.githubUrl}
+                  onChange={(e) =>
+                    setCreateForm({ ...createForm, githubUrl: e.target.value })
+                  }
+                  className="w-full px-3 py-2 border rounded-lg"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="create-pref"
+                    className="block font-bold text-gray-700 mb-1"
+                  >
+                    都道府県
+                  </label>
+                  <input
+                    id="create-pref"
+                    type="text"
+                    placeholder="例：大分県"
+                    value={createForm.prefecture}
+                    onChange={(e) =>
+                      setCreateForm({
+                        ...createForm,
+                        prefecture: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 border rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="create-muni"
+                    className="block font-bold text-gray-700 mb-1"
+                  >
+                    対象自治体名 <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    id="create-muni"
+                    type="text"
+                    required
+                    placeholder="例：大分市"
+                    value={createForm.municipality}
+                    onChange={(e) =>
+                      setCreateForm({
+                        ...createForm,
+                        municipality: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 border rounded-lg"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="create-governance"
+                    className="block font-bold text-gray-700 mb-1"
+                  >
+                    議会の単位
+                  </label>
+                  <select
+                    id="create-governance"
+                    value={createForm.governanceType}
+                    onChange={(e) =>
+                      setCreateForm({
+                        ...createForm,
+                        governanceType: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 border rounded-lg bg-white"
+                  >
+                    {GOVERNANCE_TYPES.map((g) => (
+                      <option key={g} value={g}>
+                        {g}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label
+                    htmlFor="create-region"
+                    className="block font-bold text-gray-700 mb-1"
+                  >
+                    地方区分
+                  </label>
+                  <select
+                    id="create-region"
+                    value={createForm.region}
+                    onChange={(e) =>
+                      setCreateForm({ ...createForm, region: e.target.value })
+                    }
+                    className="w-full px-3 py-2 border rounded-lg bg-white"
+                  >
+                    {REGIONS.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="create-author"
+                  className="block font-bold text-gray-700 mb-1"
+                >
+                  運営者・製作者名（任意）
+                </label>
+                <input
+                  id="create-author"
+                  type="text"
+                  placeholder="空欄時は「運営登録」"
+                  value={createForm.authorName}
+                  onChange={(e) =>
+                    setCreateForm({ ...createForm, authorName: e.target.value })
+                  }
+                  className="w-full px-3 py-2 border rounded-lg"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="create-desc"
+                  className="block font-bold text-gray-700 mb-1"
+                >
+                  紹介文（任意・空欄時はOGPまたは定型文を自動表示）
+                </label>
+                <textarea
+                  id="create-desc"
+                  rows={3}
+                  value={createForm.description}
+                  onChange={(e) =>
+                    setCreateForm({
+                      ...createForm,
+                      description: e.target.value,
+                    })
+                  }
+                  className="w-full px-3 py-2 border rounded-lg leading-relaxed"
+                />
+              </div>
+
+              <div>
+                <div className="block font-bold text-gray-700 mb-1.5">
+                  機能タグ（任意・複数選択）
+                </div>
+                <div className="grid grid-cols-2 gap-2 p-3 bg-gray-50 border rounded-lg">
+                  {EDITABLE_PORTAL_TAGS.map((tag) => {
+                    const isChecked = createForm.genres.includes(tag);
+                    return (
+                      <label
+                        key={tag}
+                        className={`flex items-center gap-2 p-2 rounded-md text-xs font-medium cursor-pointer border transition-colors ${
+                          isChecked
+                            ? "bg-emerald-50 border-emerald-300 text-emerald-900 font-bold"
+                            : "bg-white border-gray-200 text-gray-700 hover:bg-gray-100"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={(e) => {
+                            const nextGenres = e.target.checked
+                              ? [...createForm.genres, tag]
+                              : createForm.genres.filter((g) => g !== tag);
+                            setCreateForm({
+                              ...createForm,
+                              genres: nextGenres,
+                            });
+                          }}
+                          className="rounded text-emerald-600 focus:ring-emerald-500 h-4 w-4"
+                        />
+                        <span>{tag}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-3 border-t">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsCreateModalOpen(false)}
+                >
+                  キャンセル
+                </Button>
+                <Button type="submit" disabled={isProcessing}>
+                  {isProcessing ? "登録中..." : "サイトを登録"}
                 </Button>
               </div>
             </form>
