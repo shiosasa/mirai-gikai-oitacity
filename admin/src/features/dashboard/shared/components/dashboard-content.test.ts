@@ -42,6 +42,7 @@ describe("管理画面の導線", () => {
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/update-guide",
       "/homepage",
+      "/election",
       "/minutes",
       "/bills",
       "/topics",
