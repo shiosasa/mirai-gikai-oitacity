@@ -62,6 +62,10 @@
     "./stream/inject-json-fields": {
       "types": "./src/stream/inject-json-fields.ts",
       "default": "./src/stream/inject-json-fields.ts"
+    },
+    "./election/mayor-election": {
+      "types": "./src/election/mayor-election.ts",
+      "default": "./src/election/mayor-election.ts"
     }
   },
   "devDependencies": {

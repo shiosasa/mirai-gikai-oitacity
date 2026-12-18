@@ -52,6 +52,119 @@ export type Database = {
         }
         Relationships: []
       }
+      election_candidates: {
+        Row: {
+          age: number | null
+          avatar_url: string | null
+          created_at: string
+          election_slug: string
+          id: string
+          is_published: boolean
+          issue_answers: Json
+          kana: string
+          name: string
+          official_url: string | null
+          party_support: string
+          policy_tags: string[]
+          profile_summary: string
+          sns_url: string | null
+          source_note: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          age?: number | null
+          avatar_url?: string | null
+          created_at?: string
+          election_slug: string
+          id?: string
+          is_published?: boolean
+          issue_answers?: Json
+          kana: string
+          name: string
+          official_url?: string | null
+          party_support?: string
+          policy_tags?: string[]
+          profile_summary?: string
+          sns_url?: string | null
+          source_note?: string
+          status: string
+          updated_at?: string
+        }
+        Update: {
+          age?: number | null
+          avatar_url?: string | null
+          created_at?: string
+          election_slug?: string
+          id?: string
+          is_published?: boolean
+          issue_answers?: Json
+          kana?: string
+          name?: string
+          official_url?: string | null
+          party_support?: string
+          policy_tags?: string[]
+          profile_summary?: string
+          sns_url?: string | null
+          source_note?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "election_candidates_election_slug_fkey"
+            columns: ["election_slug"]
+            isOneToOne: false
+            referencedRelation: "election_settings"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      election_settings: {
+        Row: {
+          created_at: string
+          early_voting_end: string
+          early_voting_start: string
+          id: string
+          is_published: boolean
+          notice_date: string
+          policy_note: string
+          show_on_top: boolean
+          slug: string
+          title: string
+          updated_at: string
+          voting_date: string
+        }
+        Insert: {
+          created_at?: string
+          early_voting_end: string
+          early_voting_start: string
+          id?: string
+          is_published?: boolean
+          notice_date: string
+          policy_note?: string
+          show_on_top?: boolean
+          slug: string
+          title: string
+          updated_at?: string
+          voting_date: string
+        }
+        Update: {
+          created_at?: string
+          early_voting_end?: string
+          early_voting_start?: string
+          id?: string
+          is_published?: boolean
+          notice_date?: string
+          policy_note?: string
+          show_on_top?: boolean
+          slug?: string
+          title?: string
+          updated_at?: string
+          voting_date?: string
+        }
+        Relationships: []
+      }
       portal_sites: {
         Row: {
           id: string

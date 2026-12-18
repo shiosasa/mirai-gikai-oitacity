@@ -15,6 +15,7 @@ import {
   Tags,
   UserRound,
   Users,
+  Vote,
 } from "lucide-react";
 
 export const contentLinks = [
@@ -24,6 +25,13 @@ export const contentLinks = [
     description:
       "トップの文章・画像・リンク・活動ステータス（会期情報）をプレビューして更新",
     icon: LayoutTemplate,
+  },
+  {
+    href: "/election",
+    label: "大分市長選挙特設",
+    description:
+      "2027年大分市長選挙の公開設定・日程・掲載ルール・立候補予定者を管理",
+    icon: Vote,
   },
   {
     href: "/minutes",

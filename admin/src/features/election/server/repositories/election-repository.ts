@@ -1,0 +1,229 @@
+import "server-only";
+
+import {
+  type CandidateStatus,
+  DEFAULT_ELECTION_SLUG,
+  type ElectionCandidateRecord,
+  type ElectionSettingsRecord,
+  normalizeIssueAnswers,
+  sortCandidatesByKana,
+} from "@mirai-gikai/shared/election/mayor-election";
+import { createAdminClient } from "@mirai-gikai/supabase";
+import type {
+  ElectionCandidatePayload,
+  ElectionSettingsPayload,
+} from "../../shared/utils/election-validation";
+
+function mapSettingsRow(row: {
+  id: string;
+  slug: string;
+  title: string;
+  is_published: boolean;
+  show_on_top: boolean;
+  notice_date: string;
+  early_voting_start: string;
+  early_voting_end: string;
+  voting_date: string;
+  policy_note: string;
+  updated_at: string;
+}): ElectionSettingsRecord {
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    isPublished: row.is_published,
+    showOnTop: row.show_on_top,
+    noticeDate: row.notice_date,
+    earlyVotingStart: row.early_voting_start,
+    earlyVotingEnd: row.early_voting_end,
+    votingDate: row.voting_date,
+    policyNote: row.policy_note,
+    updatedAt: row.updated_at,
+  };
+}
+
+function mapCandidateRow(row: {
+  id: string;
+  election_slug: string;
+  name: string;
+  kana: string;
+  age: number | null;
+  status: string;
+  party_support: string;
+  profile_summary: string;
+  policy_tags: string[];
+  issue_answers: unknown;
+  avatar_url: string | null;
+  official_url: string | null;
+  sns_url: string | null;
+  source_note: string;
+  is_published: boolean;
+  updated_at: string;
+}): ElectionCandidateRecord {
+  return {
+    id: row.id,
+    electionSlug: row.election_slug,
+    name: row.name,
+    kana: row.kana,
+    age: row.age,
+    status: row.status as CandidateStatus,
+    partySupport: row.party_support,
+    profileSummary: row.profile_summary,
+    policyTags: row.policy_tags ?? [],
+    issueAnswers: normalizeIssueAnswers(row.issue_answers),
+    avatarUrl: row.avatar_url,
+    officialUrl: row.official_url,
+    snsUrl: row.sns_url,
+    sourceNote: row.source_note,
+    isPublished: row.is_published,
+    updatedAt: row.updated_at,
+  };
+}
+
+export async function fetchElectionSettingsAdmin(
+  slug: string = DEFAULT_ELECTION_SLUG
+): Promise<ElectionSettingsRecord | null> {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("election_settings")
+    .select("*")
+    .eq("slug", slug)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`選挙設定の取得に失敗しました: ${error.message}`);
+  }
+  return data ? mapSettingsRow(data) : null;
+}
+
+export async function fetchElectionCandidatesAdmin(
+  slug: string = DEFAULT_ELECTION_SLUG
+): Promise<ElectionCandidateRecord[]> {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("election_candidates")
+    .select("*")
+    .eq("election_slug", slug)
+    .order("kana", { ascending: true });
+
+  if (error) {
+    throw new Error(`立候補予定者の取得に失敗しました: ${error.message}`);
+  }
+  return sortCandidatesByKana((data ?? []).map(mapCandidateRow));
+}
+
+export async function upsertElectionSettings(
+  payload: ElectionSettingsPayload
+): Promise<ElectionSettingsRecord> {
+  const supabase = createAdminClient();
+  const now = new Date().toISOString();
+  const { data, error } = await supabase
+    .from("election_settings")
+    .upsert(
+      {
+        slug: payload.slug,
+        title: payload.title,
+        is_published: payload.isPublished,
+        show_on_top: payload.showOnTop,
+        notice_date: payload.noticeDate,
+        early_voting_start: payload.earlyVotingStart,
+        early_voting_end: payload.earlyVotingEnd,
+        voting_date: payload.votingDate,
+        policy_note: payload.policyNote,
+        updated_at: now,
+      },
+      { onConflict: "slug" }
+    )
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    throw new Error(`選挙設定の保存に失敗しました: ${error?.message ?? ""}`);
+  }
+  return mapSettingsRow(data);
+}
+
+export async function upsertElectionCandidate(
+  payload: ElectionCandidatePayload
+): Promise<ElectionCandidateRecord> {
+  const supabase = createAdminClient();
+  const now = new Date().toISOString();
+  const record = {
+    election_slug: payload.electionSlug,
+    name: payload.name,
+    kana: payload.kana,
+    age: payload.age,
+    status: payload.status,
+    party_support: payload.partySupport,
+    profile_summary: payload.profileSummary,
+    policy_tags: payload.policyTags,
+    issue_answers: payload.issueAnswers,
+    avatar_url: payload.avatarUrl,
+    official_url: payload.officialUrl,
+    sns_url: payload.snsUrl,
+    source_note: payload.sourceNote,
+    is_published: payload.isPublished,
+    updated_at: now,
+  };
+
+  if (payload.id) {
+    const { data, error } = await supabase
+      .from("election_candidates")
+      .update(record)
+      .eq("id", payload.id)
+      .select("*")
+      .single();
+    if (error || !data) {
+      throw new Error(
+        `立候補予定者の更新に失敗しました: ${error?.message ?? ""}`
+      );
+    }
+    return mapCandidateRow(data);
+  }
+
+  const { data, error } = await supabase
+    .from("election_candidates")
+    .insert(record)
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    throw new Error(
+      `立候補予定者の追加に失敗しました: ${error?.message ?? ""}`
+    );
+  }
+  return mapCandidateRow(data);
+}
+
+export async function updateCandidatePublished(
+  id: string,
+  isPublished: boolean
+): Promise<ElectionCandidateRecord> {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("election_candidates")
+    .update({
+      is_published: isPublished,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id)
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    throw new Error(`公開状態の更新に失敗しました: ${error?.message ?? ""}`);
+  }
+  return mapCandidateRow(data);
+}
+
+export async function deleteElectionCandidateById(id: string): Promise<void> {
+  const supabase = createAdminClient();
+  const { error } = await supabase
+    .from("election_candidates")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    throw new Error(`立候補予定者の削除に失敗しました: ${error.message}`);
+  }
+}
