@@ -4,8 +4,13 @@ import {
   type CandidateStatus,
   DEFAULT_ELECTION_SLUG,
   type ElectionCandidateRecord,
+  type ElectionContactStatus,
   type ElectionSettingsRecord,
+  mergeCandidateSocialLinks,
+  normalizeDirectAnswers,
   normalizeIssueAnswers,
+  normalizePressSources,
+  normalizeSocialLinks,
   sanitizeHttpUrl,
   sortCandidatesByKana,
 } from "@mirai-gikai/shared/election/mayor-election";
@@ -43,7 +48,9 @@ function mapSettingsRow(row: {
 
 function mapCandidateRow(row: {
   id: string;
+  election_id: string | null;
   election_slug: string;
+  district: string | null;
   name: string;
   kana: string;
   age: number | null;
@@ -51,8 +58,16 @@ function mapCandidateRow(row: {
   party_support: string;
   profile_summary: string;
   policy_tags: string[];
-  issue_answers: unknown;
   avatar_url: string | null;
+  social_links: unknown;
+  press_summary: string;
+  press_sources: unknown;
+  is_ai_summarized: boolean;
+  issue_answers: unknown;
+  contact_status: string;
+  direct_headline: string;
+  direct_answers: unknown;
+  answered_at: string | null;
   official_url: string | null;
   sns_url: string | null;
   source_note: string;
@@ -61,7 +76,9 @@ function mapCandidateRow(row: {
 }): ElectionCandidateRecord {
   return {
     id: row.id,
+    electionId: row.election_id,
     electionSlug: row.election_slug,
+    district: row.district,
     name: row.name,
     kana: row.kana,
     age: row.age,
@@ -69,8 +86,20 @@ function mapCandidateRow(row: {
     partySupport: row.party_support,
     profileSummary: row.profile_summary,
     policyTags: row.policy_tags ?? [],
-    issueAnswers: normalizeIssueAnswers(row.issue_answers),
     avatarUrl: sanitizeHttpUrl(row.avatar_url),
+    socialLinks: mergeCandidateSocialLinks(
+      normalizeSocialLinks(row.social_links),
+      row.official_url,
+      row.sns_url
+    ),
+    pressSummary: row.press_summary ?? "",
+    pressSources: normalizePressSources(row.press_sources),
+    isAiSummarized: Boolean(row.is_ai_summarized),
+    issueAnswers: normalizeIssueAnswers(row.issue_answers),
+    contactStatus: (row.contact_status || "未依頼") as ElectionContactStatus,
+    directHeadline: row.direct_headline ?? "",
+    directAnswers: normalizeDirectAnswers(row.direct_answers),
+    answeredAt: row.answered_at,
     officialUrl: sanitizeHttpUrl(row.official_url),
     snsUrl: sanitizeHttpUrl(row.sns_url),
     sourceNote: row.source_note,

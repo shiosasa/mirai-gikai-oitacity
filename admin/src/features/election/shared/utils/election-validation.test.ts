@@ -37,7 +37,7 @@ describe("electionSettingsPayloadSchema", () => {
 });
 
 describe("electionCandidatePayloadSchema", () => {
-  it("カンマ区切りタグ・URL・争点回答を正規化してパースする", () => {
+  it("SNSリンク・出典リンク・AI要約・本人回答を正規化してパースする", () => {
     const result = electionCandidatePayloadSchema.safeParse({
       electionSlug: "oita-city-mayor-2027",
       name: "大分 太郎",
@@ -47,19 +47,37 @@ describe("electionCandidatePayloadSchema", () => {
       partySupport: "無所属",
       profileSummary: "経歴サンプル",
       policyTags: "子育て, 経済, 子育て",
-      issueAnswers: { childcare_education: "給食費無償化" },
       avatarUrl: "",
-      officialUrl: "https://example.com",
-      snsUrl: "",
+      socialLinks: [
+        { type: "公式サイト", url: "https://example.com", label: "公式HP" },
+        { type: "X", url: "https://x.com/oita" },
+      ],
+      pressSummary: "出馬会見で子育て支援を表明。",
+      pressSources: [
+        {
+          title: "大分合同新聞",
+          url: "https://www.oita-press.co.jp/",
+          date: "2026-12-18",
+        },
+      ],
+      isAiSummarized: true,
+      issueAnswers: { childcare_education: "給食費無償化" },
+      contactStatus: "回答済",
+      directHeadline: "子育て世帯の負担軽減",
+      directAnswers: { vision: "対話の市政" },
+      answeredAt: "2026-12-19",
       sourceNote: "公式発表",
       isPublished: true,
     });
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.policyTags).toEqual(["子育て", "経済"]);
-      expect(result.data.avatarUrl).toBeNull();
-      expect(result.data.officialUrl).toBe("https://example.com/");
-      expect(result.data.issueAnswers.economy_industry).toBe("");
+      expect(result.data.socialLinks).toHaveLength(2);
+      expect(result.data.pressSources).toHaveLength(1);
+      expect(result.data.isAiSummarized).toBe(true);
+      expect(result.data.contactStatus).toBe("回答済");
+      expect(result.data.answeredAt).toBe("2026-12-19");
+      expect(result.data.directAnswers.priority_policy).toBe("");
     }
   });
 
@@ -70,15 +88,7 @@ describe("electionCandidatePayloadSchema", () => {
       kana: "おおいた たろう",
       age: 50,
       status: "新人",
-      partySupport: "無所属",
-      profileSummary: "",
-      policyTags: [],
-      issueAnswers: {},
-      avatarUrl: null,
-      officialUrl: "javascript:alert(1)",
-      snsUrl: null,
-      sourceNote: "",
-      isPublished: false,
+      socialLinks: [{ type: "X", url: "javascript:alert(1)" }],
     });
     expect(result.success).toBe(false);
   });

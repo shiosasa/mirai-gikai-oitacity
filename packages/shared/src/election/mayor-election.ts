@@ -1,7 +1,42 @@
 export const DEFAULT_ELECTION_SLUG = "oita-city-mayor-2027" as const;
 
+export const SHOW_ELECTION_DISTRICT = false;
+
 export const CANDIDATE_STATUSES = ["現職", "新人", "元職"] as const;
 export type CandidateStatus = (typeof CANDIDATE_STATUSES)[number];
+
+export const ELECTION_SOCIAL_TYPES = [
+  "公式サイト",
+  "X",
+  "Instagram",
+  "YouTube",
+  "Facebook",
+  "LINE公式",
+  "TikTok",
+  "note",
+  "選挙ドットコム",
+] as const;
+export type ElectionSocialType = (typeof ELECTION_SOCIAL_TYPES)[number];
+
+export interface ElectionSocialLink {
+  type: ElectionSocialType;
+  url: string;
+  label?: string;
+}
+
+export interface ElectionPressSource {
+  title: string;
+  url: string;
+  date?: string;
+}
+
+export const ELECTION_CONTACT_STATUSES = [
+  "未依頼",
+  "依頼中",
+  "回答済",
+  "回答辞退",
+] as const;
+export type ElectionContactStatus = (typeof ELECTION_CONTACT_STATUSES)[number];
 
 export const ELECTION_ISSUE_FIELDS = [
   { key: "childcare_education", label: "子育て・教育" },
@@ -12,6 +47,16 @@ export const ELECTION_ISSUE_FIELDS = [
 
 export type ElectionIssueKey = (typeof ELECTION_ISSUE_FIELDS)[number]["key"];
 export type ElectionIssueAnswers = Record<ElectionIssueKey, string>;
+
+export const ELECTION_DIRECT_QUESTION_FIELDS = [
+  { key: "vision", label: "市政運営の基本方針・ビジョン" },
+  { key: "priority_policy", label: "最優先で取り組みたい施策" },
+  { key: "citizen_message", label: "有権者・市民へのメッセージ" },
+] as const;
+
+export type ElectionDirectQuestionKey =
+  (typeof ELECTION_DIRECT_QUESTION_FIELDS)[number]["key"];
+export type ElectionDirectAnswers = Record<ElectionDirectQuestionKey, string>;
 
 export interface ElectionSettingsRecord {
   id: string;
@@ -29,7 +74,9 @@ export interface ElectionSettingsRecord {
 
 export interface ElectionCandidateRecord {
   id: string;
+  electionId: string | null;
   electionSlug: string;
+  district: string | null;
   name: string;
   kana: string;
   age: number | null;
@@ -37,8 +84,16 @@ export interface ElectionCandidateRecord {
   partySupport: string;
   profileSummary: string;
   policyTags: string[];
-  issueAnswers: ElectionIssueAnswers;
   avatarUrl: string | null;
+  socialLinks: ElectionSocialLink[];
+  pressSummary: string;
+  pressSources: ElectionPressSource[];
+  isAiSummarized: boolean;
+  issueAnswers: ElectionIssueAnswers;
+  contactStatus: ElectionContactStatus;
+  directHeadline: string;
+  directAnswers: ElectionDirectAnswers;
+  answeredAt: string | null;
   officialUrl: string | null;
   snsUrl: string | null;
   sourceNote: string;
@@ -52,6 +107,14 @@ export function createEmptyIssueAnswers(): ElectionIssueAnswers {
     economy_industry: "",
     transport_machizukuri: "",
     admin_dx: "",
+  };
+}
+
+export function createEmptyDirectAnswers(): ElectionDirectAnswers {
+  return {
+    vision: "",
+    priority_policy: "",
+    citizen_message: "",
   };
 }
 
@@ -69,6 +132,94 @@ export function normalizeIssueAnswers(value: unknown): ElectionIssueAnswers {
     base[field.key] = typeof raw === "string" ? raw.trim() : "";
   }
   return base;
+}
+
+/**
+ * DBの jsonb 値から本人回答を安全に正規化する。
+ */
+export function normalizeDirectAnswers(value: unknown): ElectionDirectAnswers {
+  const base = createEmptyDirectAnswers();
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return base;
+  }
+  const record = value as Record<string, unknown>;
+  for (const field of ELECTION_DIRECT_QUESTION_FIELDS) {
+    const raw = record[field.key];
+    base[field.key] = typeof raw === "string" ? raw.trim() : "";
+  }
+  return base;
+}
+
+/**
+ * SNS リンク配列を安全に正規化する。
+ */
+export function normalizeSocialLinks(value: unknown): ElectionSocialLink[] {
+  if (!Array.isArray(value)) return [];
+  const validTypes = new Set<string>(ELECTION_SOCIAL_TYPES);
+  const result: ElectionSocialLink[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const rec = item as Record<string, unknown>;
+    const rawType = typeof rec.type === "string" ? rec.type.trim() : "";
+    const url = sanitizeHttpUrl(typeof rec.url === "string" ? rec.url : null);
+    if (!url || !validTypes.has(rawType)) continue;
+    const label =
+      typeof rec.label === "string" && rec.label.trim() !== ""
+        ? rec.label.trim()
+        : undefined;
+    result.push({
+      type: rawType as ElectionSocialType,
+      url,
+      ...(label ? { label } : {}),
+    });
+  }
+  return result;
+}
+
+/**
+ * 旧 officialUrl / snsUrl との後方互換を保ちながら socialLinks を統合する。
+ */
+export function mergeCandidateSocialLinks(
+  socialLinks: readonly ElectionSocialLink[],
+  officialUrl?: string | null,
+  snsUrl?: string | null
+): ElectionSocialLink[] {
+  if (socialLinks.length > 0) return [...socialLinks];
+  const merged: ElectionSocialLink[] = [];
+  const safeOfficial = sanitizeHttpUrl(officialUrl);
+  if (safeOfficial) {
+    merged.push({ type: "公式サイト", url: safeOfficial });
+  }
+  const safeSns = sanitizeHttpUrl(snsUrl);
+  if (safeSns) {
+    merged.push({ type: "X", url: safeSns });
+  }
+  return merged;
+}
+
+/**
+ * 出典リンク配列を安全に正規化する。
+ */
+export function normalizePressSources(value: unknown): ElectionPressSource[] {
+  if (!Array.isArray(value)) return [];
+  const result: ElectionPressSource[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const rec = item as Record<string, unknown>;
+    const title = typeof rec.title === "string" ? rec.title.trim() : "";
+    const url = sanitizeHttpUrl(typeof rec.url === "string" ? rec.url : null);
+    if (!title || !url) continue;
+    const date =
+      typeof rec.date === "string" && rec.date.trim() !== ""
+        ? rec.date.trim()
+        : undefined;
+    result.push({
+      title,
+      url,
+      ...(date ? { date } : {}),
+    });
+  }
+  return result;
 }
 
 /**
