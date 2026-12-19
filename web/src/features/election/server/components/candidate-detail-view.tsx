@@ -38,7 +38,7 @@ export function CandidateDetailView({
     );
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 pt-28 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Button asChild variant="outline" size="sm">
           <Link href={`/elections/${settings.slug}`}>
