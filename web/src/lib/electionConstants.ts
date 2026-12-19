@@ -25,6 +25,10 @@ import {
 export const ELECTION_CONSTANTS = {
   defaultSlug: DEFAULT_ELECTION_SLUG,
   showDistrict: SHOW_ELECTION_DISTRICT,
+  /** 首長選など少人数では true、市議選・県議選など大人数では false に切り替え可能 */
+  enableCandidateDetailPage: true,
+  /** 首長選など少人数では true、大人数では false に切り替え可能 */
+  enableComparisonTable: true,
   issueFields: ELECTION_ISSUE_FIELDS,
   directQuestionFields: ELECTION_DIRECT_QUESTION_FIELDS,
   socialTypes: ELECTION_SOCIAL_TYPES,

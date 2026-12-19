@@ -152,3 +152,23 @@ export async function getPublicElectionCandidates(
 ) {
   return queryPublishedCandidates(slug);
 }
+
+export async function getPublicElectionCandidateById(
+  slug: string,
+  candidateId: string
+): Promise<ElectionCandidateRecord | null> {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("election_candidates")
+    .select("*")
+    .eq("election_slug", slug)
+    .eq("id", candidateId)
+    .eq("is_published", true)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Failed to fetch election candidate:", error);
+    return null;
+  }
+  return data ? mapCandidateRow(data) : null;
+}
