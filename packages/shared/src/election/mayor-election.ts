@@ -5,6 +5,23 @@ export const SHOW_ELECTION_DISTRICT = false;
 export const CANDIDATE_STATUSES = ["現職", "新人", "元職"] as const;
 export type CandidateStatus = (typeof CANDIDATE_STATUSES)[number];
 
+export const ELECTION_SOURCE_CATEGORIES = [
+  "press",
+  "gazette",
+  "hybrid",
+] as const;
+export type ElectionSourceCategory =
+  (typeof ELECTION_SOURCE_CATEGORIES)[number];
+
+export const ELECTION_SOURCE_CATEGORY_OPTIONS: ReadonlyArray<{
+  value: ElectionSourceCategory;
+  label: string;
+}> = [
+  { value: "press", label: "報道・会見ベース" },
+  { value: "gazette", label: "選挙公報ベース" },
+  { value: "hybrid", label: "併用（公報優先）" },
+];
+
 export const ELECTION_SOCIAL_TYPES = [
   "公式サイト",
   "X",
@@ -38,15 +55,20 @@ export const ELECTION_CONTACT_STATUSES = [
 ] as const;
 export type ElectionContactStatus = (typeof ELECTION_CONTACT_STATUSES)[number];
 
-export const ELECTION_ISSUE_FIELDS = [
+export interface ElectionIssueField {
+  key: string;
+  label: string;
+}
+
+export const ELECTION_ISSUE_FIELDS: readonly ElectionIssueField[] = [
   { key: "childcare_education", label: "子育て・教育" },
   { key: "economy_industry", label: "経済・産業" },
   { key: "transport_machizukuri", label: "交通・まちづくり" },
   { key: "admin_dx", label: "行財政・DX" },
 ] as const;
 
-export type ElectionIssueKey = (typeof ELECTION_ISSUE_FIELDS)[number]["key"];
-export type ElectionIssueAnswers = Record<ElectionIssueKey, string>;
+export type ElectionIssueKey = string;
+export type ElectionIssueAnswers = Record<string, string>;
 
 export const ELECTION_DIRECT_QUESTION_FIELDS = [
   { key: "vision", label: "市政運営の基本方針・ビジョン" },
@@ -69,6 +91,7 @@ export interface ElectionSettingsRecord {
   earlyVotingEnd: string;
   votingDate: string;
   policyNote: string;
+  issueFields: ElectionIssueField[];
   updatedAt: string;
 }
 
@@ -86,6 +109,9 @@ export interface ElectionCandidateRecord {
   policyTags: string[];
   avatarUrl: string | null;
   socialLinks: ElectionSocialLink[];
+  sourceCategory: ElectionSourceCategory;
+  gazetteUrl: string | null;
+  gazettePublishedAt: string | null;
   pressSummary: string;
   pressSources: ElectionPressSource[];
   isAiSummarized: boolean;
@@ -101,13 +127,14 @@ export interface ElectionCandidateRecord {
   updatedAt: string;
 }
 
-export function createEmptyIssueAnswers(): ElectionIssueAnswers {
-  return {
-    childcare_education: "",
-    economy_industry: "",
-    transport_machizukuri: "",
-    admin_dx: "",
-  };
+export function createEmptyIssueAnswers(
+  fields: readonly ElectionIssueField[] = ELECTION_ISSUE_FIELDS
+): ElectionIssueAnswers {
+  const answers: ElectionIssueAnswers = {};
+  for (const field of fields) {
+    answers[field.key] = "";
+  }
+  return answers;
 }
 
 export function createEmptyDirectAnswers(): ElectionDirectAnswers {
@@ -119,17 +146,78 @@ export function createEmptyDirectAnswers(): ElectionDirectAnswers {
 }
 
 /**
- * DBの jsonb 値から4分野の争点回答を安全に正規化する。
+ * 選挙設定の争点テーマ配列を正規化する（未設定・空の場合はデフォルト4分野を返す）。
  */
-export function normalizeIssueAnswers(value: unknown): ElectionIssueAnswers {
-  const base = createEmptyIssueAnswers();
+export function normalizeIssueFields(value: unknown): ElectionIssueField[] {
+  if (!Array.isArray(value)) {
+    return ELECTION_ISSUE_FIELDS.map((f) => ({ ...f }));
+  }
+  const seen = new Set<string>();
+  const result: ElectionIssueField[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const rec = item as Record<string, unknown>;
+    const key = typeof rec.key === "string" ? rec.key.trim() : "";
+    const label = typeof rec.label === "string" ? rec.label.trim() : "";
+    if (!key || !label || seen.has(key)) continue;
+    seen.add(key);
+    result.push({ key, label });
+  }
+  return result.length > 0
+    ? result
+    : ELECTION_ISSUE_FIELDS.map((f) => ({ ...f }));
+}
+
+/**
+ * 情報源区分を安全な値に正規化する。
+ */
+export function normalizeSourceCategory(
+  value: unknown
+): ElectionSourceCategory {
+  if (value === "gazette" || value === "hybrid" || value === "press") {
+    return value;
+  }
+  return "press";
+}
+
+/**
+ * 情報源区分と AI 整理フラグに応じた公開用ラベルを返す。
+ */
+export function getElectionSourceSummaryLabel(
+  sourceCategory: ElectionSourceCategory,
+  isAiSummarized: boolean
+): string {
+  if (sourceCategory === "gazette") {
+    return isAiSummarized
+      ? "選挙公報（公式）をもとにAIで整理"
+      : "選挙公報（公式）ベースの情報";
+  }
+  if (sourceCategory === "hybrid") {
+    return isAiSummarized
+      ? "選挙公報・報道をもとにAIで整理"
+      : "選挙公報・報道ベースの情報";
+  }
+  return isAiSummarized
+    ? "報道・会見をもとにAIで整理"
+    : "報道・会見ベースの情報";
+}
+
+/**
+ * DBの jsonb 値から争点回答を安全に正規化する（動的キーも保持する）。
+ */
+export function normalizeIssueAnswers(
+  value: unknown,
+  fields: readonly ElectionIssueField[] = ELECTION_ISSUE_FIELDS
+): ElectionIssueAnswers {
+  const base = createEmptyIssueAnswers(fields);
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return base;
   }
   const record = value as Record<string, unknown>;
-  for (const field of ELECTION_ISSUE_FIELDS) {
-    const raw = record[field.key];
-    base[field.key] = typeof raw === "string" ? raw.trim() : "";
+  for (const [key, raw] of Object.entries(record)) {
+    if (typeof raw === "string") {
+      base[key] = raw.trim();
+    }
   }
   return base;
 }

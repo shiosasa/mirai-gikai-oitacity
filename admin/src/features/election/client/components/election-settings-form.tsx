@@ -2,9 +2,10 @@
 
 import {
   DEFAULT_ELECTION_SLUG,
+  ELECTION_ISSUE_FIELDS,
   type ElectionSettingsRecord,
 } from "@mirai-gikai/shared/election/mayor-election";
-import { Save } from "lucide-react";
+import { Plus, Save, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,6 +33,7 @@ const FALLBACK_SETTINGS: ElectionSettingsRecord = {
   earlyVotingEnd: "2027-04-24",
   votingDate: "2027-04-25",
   policyNote: "",
+  issueFields: ELECTION_ISSUE_FIELDS.map((f) => ({ ...f })),
   updatedAt: "",
 };
 
@@ -58,7 +60,10 @@ export function ElectionSettingsForm({
     setWarning("");
 
     try {
-      const result = await saveElectionSettings(form);
+      const result = await saveElectionSettings({
+        ...form,
+        issueFields: form.issueFields.map(({ _uid: _, ...rest }) => rest),
+      });
       if (result.error) {
         setError(result.error);
         return;
@@ -204,6 +209,94 @@ export function ElectionSettingsForm({
               }
               placeholder="掲載基準や並び順ルール、更新方針などを記載してください"
             />
+          </div>
+
+          {/* 争点別比較のテーマ管理 */}
+          <div className="space-y-3 rounded-lg border p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-sm font-semibold">
+                  争点別比較のテーマ項目（{form.issueFields.length}件）
+                </h4>
+                <p className="text-xs text-muted-foreground">
+                  新しい争点が増えた場合はここからテーマを追加できます（候補者の編集欄と公開ページの比較欄に自動反映されます）。
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  setForm((prev) => ({
+                    ...prev,
+                    issueFields: [
+                      ...prev.issueFields,
+                      {
+                        _uid: crypto.randomUUID(),
+                        key: `issue_${Date.now()}`,
+                        label: "",
+                      },
+                    ],
+                  }))
+                }
+              >
+                <Plus className="mr-1.5 size-3.5" />
+                争点を追加
+              </Button>
+            </div>
+
+            <div className="space-y-2">
+              {form.issueFields.map((field, index) => (
+                <div
+                  key={field._uid}
+                  className="grid gap-2 sm:grid-cols-12 sm:items-center"
+                >
+                  <div className="sm:col-span-4">
+                    <Input
+                      value={field.key}
+                      onChange={(e) => {
+                        const next = [...form.issueFields];
+                        next[index] = { ...field, key: e.target.value };
+                        setForm((prev) => ({ ...prev, issueFields: next }));
+                      }}
+                      placeholder="英数字キー（例: disaster）"
+                      required
+                    />
+                  </div>
+                  <div className="sm:col-span-7">
+                    <Input
+                      value={field.label}
+                      onChange={(e) => {
+                        const next = [...form.issueFields];
+                        next[index] = { ...field, label: e.target.value };
+                        setForm((prev) => ({ ...prev, issueFields: next }));
+                      }}
+                      placeholder="争点名（例: 防災・インフラ）"
+                      required
+                    />
+                  </div>
+                  <div className="flex justify-end sm:col-span-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="争点を削除"
+                      disabled={form.issueFields.length <= 1}
+                      onClick={() =>
+                        setForm((prev) => ({
+                          ...prev,
+                          issueFields: prev.issueFields.filter(
+                            (_, i) => i !== index
+                          ),
+                        }))
+                      }
+                    >
+                      <Trash2 className="size-4 text-destructive" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
 
           {error && (

@@ -64,6 +64,8 @@ export type Database = {
           district: string | null
           election_id: string | null
           election_slug: string
+          gazette_published_at: string | null
+          gazette_url: string | null
           id: string
           is_ai_summarized: boolean
           is_published: boolean
@@ -78,6 +80,7 @@ export type Database = {
           profile_summary: string
           sns_url: string | null
           social_links: Json
+          source_category: string
           source_note: string
           status: string
           updated_at: string
@@ -93,6 +96,8 @@ export type Database = {
           district?: string | null
           election_id?: string | null
           election_slug: string
+          gazette_published_at?: string | null
+          gazette_url?: string | null
           id?: string
           is_ai_summarized?: boolean
           is_published?: boolean
@@ -107,6 +112,7 @@ export type Database = {
           profile_summary?: string
           sns_url?: string | null
           social_links?: Json
+          source_category?: string
           source_note?: string
           status: string
           updated_at?: string
@@ -122,6 +128,8 @@ export type Database = {
           district?: string | null
           election_id?: string | null
           election_slug?: string
+          gazette_published_at?: string | null
+          gazette_url?: string | null
           id?: string
           is_ai_summarized?: boolean
           is_published?: boolean
@@ -136,6 +144,7 @@ export type Database = {
           profile_summary?: string
           sns_url?: string | null
           social_links?: Json
+          source_category?: string
           source_note?: string
           status?: string
           updated_at?: string
@@ -164,6 +173,7 @@ export type Database = {
           early_voting_start: string
           id: string
           is_published: boolean
+          issue_fields: Json
           notice_date: string
           policy_note: string
           show_on_top: boolean
@@ -178,6 +188,7 @@ export type Database = {
           early_voting_start: string
           id?: string
           is_published?: boolean
+          issue_fields?: Json
           notice_date: string
           policy_note?: string
           show_on_top?: boolean
@@ -192,6 +203,7 @@ export type Database = {
           early_voting_start?: string
           id?: string
           is_published?: boolean
+          issue_fields?: Json
           notice_date?: string
           policy_note?: string
           show_on_top?: boolean

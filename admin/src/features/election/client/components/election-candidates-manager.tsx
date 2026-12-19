@@ -3,9 +3,13 @@
 import {
   CANDIDATE_STATUSES,
   DEFAULT_ELECTION_SLUG,
+  ELECTION_ISSUE_FIELDS,
+  ELECTION_SOURCE_CATEGORY_OPTIONS,
   type ElectionCandidateRecord,
   type ElectionContactStatus,
+  type ElectionIssueField,
   type ElectionSocialType,
+  type ElectionSourceCategory,
   sortCandidatesByKana,
 } from "@mirai-gikai/shared/election/mayor-election";
 import {
@@ -55,11 +59,13 @@ export function ElectionCandidatesManager({
   onChange,
   electionSlug = DEFAULT_ELECTION_SLUG,
   electionId = null,
+  issueFields = ELECTION_ISSUE_FIELDS,
 }: {
   candidates: ElectionCandidateRecord[];
   onChange: (next: ElectionCandidateRecord[]) => void;
   electionSlug?: string;
   electionId?: string | null;
+  issueFields?: readonly ElectionIssueField[];
 }) {
   const [editing, setEditing] = useState<CandidateFormState | null>(null);
   const [saving, setSaving] = useState(false);
@@ -293,6 +299,9 @@ export function ElectionCandidatesManager({
         policyTags: editing.policyTagsText,
         avatarUrl: editing.avatarUrl,
         socialLinks: cleanedSocialLinks,
+        sourceCategory: editing.sourceCategory,
+        gazetteUrl: editing.gazetteUrl,
+        gazettePublishedAt: editing.gazettePublishedAt,
         pressSummary: editing.pressSummary,
         pressSources: cleanedPressSources,
         isAiSummarized: editing.isAiSummarized,
@@ -468,7 +477,7 @@ export function ElectionCandidatesManager({
                   <TabsTrigger value="social">
                     SNS・公式リンク（{editing.socialLinks.length}）
                   </TabsTrigger>
-                  <TabsTrigger value="ai">AI要約（報道・会見）</TabsTrigger>
+                  <TabsTrigger value="ai">AI要約（報道・公報）</TabsTrigger>
                   <TabsTrigger value="direct">
                     本人回答（取材・アンケート）
                   </TabsTrigger>
@@ -811,6 +820,64 @@ export function ElectionCandidatesManager({
                     />
                   </div>
 
+                  {/* 選挙公報・情報源区分 */}
+                  <div className="grid gap-4 rounded-lg border p-4 sm:grid-cols-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="cand-source-category">情報源区分</Label>
+                      <Select
+                        value={editing.sourceCategory}
+                        onValueChange={(value) =>
+                          setEditing({
+                            ...editing,
+                            sourceCategory: value as ElectionSourceCategory,
+                          })
+                        }
+                      >
+                        <SelectTrigger id="cand-source-category">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ELECTION_SOURCE_CATEGORY_OPTIONS.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="cand-gazette-url">
+                        選挙公報PDFリンク（公式URL）
+                      </Label>
+                      <Input
+                        id="cand-gazette-url"
+                        type="url"
+                        value={editing.gazetteUrl}
+                        onChange={(e) =>
+                          setEditing({
+                            ...editing,
+                            gazetteUrl: e.target.value,
+                          })
+                        }
+                        placeholder="https://www.city.oita.oita.jp/.../koho.pdf"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="cand-gazette-date">公報確認日</Label>
+                      <Input
+                        id="cand-gazette-date"
+                        type="date"
+                        value={editing.gazettePublishedAt}
+                        onChange={(e) =>
+                          setEditing({
+                            ...editing,
+                            gazettePublishedAt: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+
                   {/* AI下書き作成補助パネル */}
                   <div className="space-y-3 rounded-lg border bg-muted/30 p-4">
                     <div className="flex items-center gap-2 text-sm font-semibold">
@@ -994,7 +1061,7 @@ export function ElectionCandidatesManager({
                       争点別比較（空欄の場合は公開画面に「確認中」と表示）
                     </h4>
                     <div className="grid gap-4 sm:grid-cols-2">
-                      {ELECTION_CONSTANTS.issueFields.map((field) => (
+                      {issueFields.map((field) => (
                         <div key={field.key} className="space-y-1.5">
                           <Label htmlFor={`issue-${field.key}`}>
                             {field.label}
@@ -1002,7 +1069,7 @@ export function ElectionCandidatesManager({
                           <Textarea
                             id={`issue-${field.key}`}
                             rows={3}
-                            value={editing.issueAnswers[field.key]}
+                            value={editing.issueAnswers[field.key] ?? ""}
                             onChange={(e) =>
                               setEditing({
                                 ...editing,

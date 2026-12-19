@@ -4,8 +4,15 @@ import {
   type ElectionCandidateRecord,
   type ElectionSettingsRecord,
   formatElectionDateJa,
+  getElectionSourceSummaryLabel,
 } from "@mirai-gikai/shared/election/mayor-election";
-import { ArrowLeft, Bot, ExternalLink, MessageSquareQuote } from "lucide-react";
+import {
+  ArrowLeft,
+  Bot,
+  ExternalLink,
+  FileText,
+  MessageSquareQuote,
+} from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -86,6 +93,38 @@ export function CandidateDetailView({
                   公式ホームページ・SNS
                 </p>
                 <CandidateSocialLinks links={candidate.socialLinks} />
+                {candidate.gazetteUrl && (
+                  <div className="pt-1">
+                    <Button
+                      asChild
+                      variant="outline"
+                      size="sm"
+                      className="w-full min-w-0 whitespace-nowrap border-oita-pink-accent bg-oita-pink-light px-3 text-mirai-text hover:border-primary"
+                    >
+                      <a
+                        href={candidate.gazetteUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <FileText
+                          className="mr-1.5 size-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>選挙公報PDFを見る（公式）</span>
+                        <ExternalLink
+                          className="ml-1 size-3 shrink-0"
+                          aria-hidden="true"
+                        />
+                      </a>
+                    </Button>
+                    {candidate.gazettePublishedAt && (
+                      <p className="mt-1 text-[11px] text-mirai-text-muted">
+                        公報確認日：
+                        {formatElectionDateJa(candidate.gazettePublishedAt)}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
 
               <p className="text-xs text-mirai-text-muted">
@@ -114,13 +153,14 @@ export function CandidateDetailView({
                 )}
               </div>
 
-              {/* AIが報道・会見を整理した情報 */}
+              {/* AIが報道・会見／選挙公報を整理した情報 */}
               <div className="space-y-2 rounded-xl border border-mirai-border bg-mirai-surface p-4">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-mirai-text">
                   <Bot className="size-4 text-primary" aria-hidden="true" />
-                  {candidate.isAiSummarized
-                    ? "報道・会見をもとにAIで整理"
-                    : "報道・会見ベースの情報"}
+                  {getElectionSourceSummaryLabel(
+                    candidate.sourceCategory,
+                    candidate.isAiSummarized
+                  )}
                 </span>
                 <p className="whitespace-pre-wrap text-sm leading-relaxed text-mirai-text-secondary">
                   {candidate.pressSummary || "報道・会見内容を確認中です。"}
@@ -219,7 +259,10 @@ export function CandidateDetailView({
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="grid gap-3 pb-4 sm:grid-cols-2">
-                  {ELECTION_CONSTANTS.issueFields.map((field) => (
+                  {(settings.issueFields.length > 0
+                    ? settings.issueFields
+                    : ELECTION_CONSTANTS.issueFields
+                  ).map((field) => (
                     <div
                       key={field.key}
                       className="rounded-lg border border-mirai-border bg-mirai-surface p-3"

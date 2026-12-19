@@ -3,13 +3,16 @@ import {
   createEmptyDirectAnswers,
   createEmptyIssueAnswers,
   formatElectionDateJa,
+  getElectionSourceSummaryLabel,
   isElectionPubliclyVisible,
   mergeCandidateSocialLinks,
   normalizeDirectAnswers,
   normalizeIssueAnswers,
+  normalizeIssueFields,
   normalizePolicyTags,
   normalizePressSources,
   normalizeSocialLinks,
+  normalizeSourceCategory,
   sanitizeHttpUrl,
   shouldShowElectionTopBanner,
   sortCandidatesByKana,
@@ -42,18 +45,20 @@ describe("sortCandidatesByKana", () => {
 });
 
 describe("normalizeIssueAnswers", () => {
-  it("不正値や欠損フィールドでも4分野の空文字を補う", () => {
+  it("不正値や欠損フィールドでも4分野の空文字を補い、動的キーも保持する", () => {
     expect(normalizeIssueAnswers(null)).toEqual(createEmptyIssueAnswers());
     expect(
       normalizeIssueAnswers({
         childcare_education: "  無償化拡充  ",
-        unknown: "ignored",
+        economy_industry: 123,
+        custom_issue: "  独自争点  ",
       })
     ).toEqual({
       childcare_education: "無償化拡充",
       economy_industry: "",
       transport_machizukuri: "",
       admin_dx: "",
+      custom_issue: "独自争点",
     });
   });
 });
@@ -171,5 +176,35 @@ describe("公開状態判定", () => {
     expect(
       shouldShowElectionTopBanner({ isPublished: true, showOnTop: true })
     ).toBe(true);
+  });
+});
+
+describe("選挙公報区分と動的争点テーマ", () => {
+  it("source_category と AI整理フラグに応じたラベルを返す", () => {
+    expect(normalizeSourceCategory("gazette")).toBe("gazette");
+    expect(normalizeSourceCategory("unknown")).toBe("press");
+    expect(getElectionSourceSummaryLabel("press", true)).toBe(
+      "報道・会見をもとにAIで整理"
+    );
+    expect(getElectionSourceSummaryLabel("gazette", true)).toBe(
+      "選挙公報（公式）をもとにAIで整理"
+    );
+    expect(getElectionSourceSummaryLabel("hybrid", true)).toBe(
+      "選挙公報・報道をもとにAIで整理"
+    );
+  });
+
+  it("issue_fields が空や不正値の場合はデフォルト4分野を返す", () => {
+    expect(normalizeIssueFields(null)).toHaveLength(4);
+    expect(normalizeIssueFields([])).toHaveLength(4);
+    expect(
+      normalizeIssueFields([
+        { key: "childcare_education", label: "子育て・教育" },
+        { key: "disaster", label: "防災・減災" },
+      ])
+    ).toEqual([
+      { key: "childcare_education", label: "子育て・教育" },
+      { key: "disaster", label: "防災・減災" },
+    ]);
   });
 });
