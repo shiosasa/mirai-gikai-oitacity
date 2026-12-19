@@ -4,6 +4,7 @@ import {
   type ElectionCandidateRecord,
   type ElectionSettingsRecord,
   formatElectionDateJa,
+  getElectionSourceSummaryLabel,
 } from "@mirai-gikai/shared/election/mayor-election";
 import {
   ArrowLeft,
@@ -95,6 +96,31 @@ function CandidateCompactCard({
           )}
 
           <CandidateSocialLinks links={candidate.socialLinks} />
+
+          {candidate.gazetteUrl && (
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="w-full min-w-0 whitespace-nowrap border-oita-pink-accent bg-oita-pink-light px-3 text-mirai-text hover:border-primary"
+            >
+              <a
+                href={candidate.gazetteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <FileText
+                  className="mr-1.5 size-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>選挙公報PDFを見る（公式）</span>
+                <ExternalLink
+                  className="ml-1 size-3 shrink-0"
+                  aria-hidden="true"
+                />
+              </a>
+            </Button>
+          )}
         </div>
 
         {ELECTION_CONSTANTS.enableCandidateDetailPage && (
@@ -323,7 +349,7 @@ export function ElectionDetailView({
                 <div className="flex items-center justify-between gap-2 border-b border-mirai-border bg-mirai-surface px-4 py-2.5 text-sm font-bold text-mirai-text">
                   <span className="flex items-center gap-1.5">
                     <Bot className="size-4 text-primary" aria-hidden="true" />
-                    <span>報道・会見の要旨（AIによる整理）</span>
+                    <span>報道・会見／選挙公報の要旨（AIによる整理）</span>
                   </span>
                   <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
                     <span className="group-open:hidden">
@@ -348,6 +374,12 @@ export function ElectionDetailView({
                           {candidate.status}
                         </span>
                       </div>
+                      <p className="text-[11px] font-semibold text-oita-pink">
+                        {getElectionSourceSummaryLabel(
+                          candidate.sourceCategory,
+                          candidate.isAiSummarized
+                        )}
+                      </p>
                       <p className="line-clamp-3 text-xs leading-relaxed text-mirai-text-secondary">
                         {candidate.pressSummary || "確認中"}
                       </p>
@@ -372,9 +404,35 @@ export function ElectionDetailView({
                           {candidate.status}
                         </span>
                       </div>
+                      <p className="text-[11px] font-semibold text-oita-pink">
+                        {getElectionSourceSummaryLabel(
+                          candidate.sourceCategory,
+                          candidate.isAiSummarized
+                        )}
+                      </p>
                       <p className="whitespace-pre-wrap">
                         {candidate.pressSummary || "確認中"}
                       </p>
+                      {candidate.gazetteUrl && (
+                        <div>
+                          <a
+                            href={candidate.gazetteUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+                          >
+                            <FileText
+                              className="size-3 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>選挙公報PDFを見る（公式）</span>
+                            <ExternalLink
+                              className="size-3 shrink-0"
+                              aria-hidden="true"
+                            />
+                          </a>
+                        </div>
+                      )}
                     </div>
 
                     <div className="space-y-2">
@@ -425,8 +483,11 @@ export function ElectionDetailView({
               </div>
             </details>
 
-            {/* 争点4分野 */}
-            {ELECTION_CONSTANTS.issueFields.map((field) => (
+            {/* 争点分野（管理画面で追加・変更可能） */}
+            {(settings.issueFields.length > 0
+              ? settings.issueFields
+              : ELECTION_CONSTANTS.issueFields
+            ).map((field) => (
               <div
                 key={field.key}
                 className="overflow-hidden rounded-xl border border-mirai-border bg-card"

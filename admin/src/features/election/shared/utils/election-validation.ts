@@ -4,13 +4,17 @@ import {
   ELECTION_CONTACT_STATUSES,
   ELECTION_ISSUE_FIELDS,
   ELECTION_SOCIAL_TYPES,
+  ELECTION_SOURCE_CATEGORIES,
   type ElectionCandidateRecord,
+  type ElectionIssueField,
   type ElectionPressSource,
   type ElectionSettingsRecord,
   type ElectionSocialLink,
+  type ElectionSourceCategory,
   mergeCandidateSocialLinks,
   normalizeDirectAnswers,
   normalizeIssueAnswers,
+  normalizeIssueFields,
   normalizePolicyTags,
   sanitizeHttpUrl,
 } from "@mirai-gikai/shared/election/mayor-election";
@@ -70,6 +74,16 @@ export const pressSourceItemSchema = z.object({
     .transform((val) => (val && val.length > 0 ? val : undefined)),
 });
 
+export const issueFieldItemSchema = z.object({
+  key: z
+    .string()
+    .trim()
+    .min(1, "争点キーを入力してください")
+    .max(60)
+    .regex(/^[a-z0-9_]+$/, "争点キーは半角英小文字・数字・_ のみ使用できます"),
+  label: z.string().trim().min(1, "争点名を入力してください").max(80),
+});
+
 export const electionSettingsPayloadSchema = z
   .object({
     slug: z.string().trim().min(1).default(DEFAULT_ELECTION_SLUG),
@@ -81,6 +95,10 @@ export const electionSettingsPayloadSchema = z
     earlyVotingEnd: dateStringSchema,
     votingDate: dateStringSchema,
     policyNote: z.string().trim().max(4000),
+    issueFields: z
+      .array(issueFieldItemSchema)
+      .default([])
+      .transform((items) => normalizeIssueFields(items)),
   })
   .refine(
     (data) =>
@@ -122,6 +140,9 @@ export const electionCandidatePayloadSchema = z.object({
     .transform((val) => normalizePolicyTags(val)),
   avatarUrl: optionalHttpUrlSchema.nullable().default(null),
   socialLinks: z.array(socialLinkItemSchema).default([]),
+  sourceCategory: z.enum(ELECTION_SOURCE_CATEGORIES).default("press"),
+  gazetteUrl: optionalHttpUrlSchema.nullable().default(null),
+  gazettePublishedAt: optionalDateStringSchema.nullable().default(null),
   pressSummary: z.string().trim().max(3000).default(""),
   pressSources: z.array(pressSourceItemSchema).default([]),
   isAiSummarized: z.boolean().default(false),
@@ -162,6 +183,9 @@ export interface CandidateFormState {
   policyTagsText: string;
   avatarUrl: string;
   socialLinks: SocialLinkFormItem[];
+  sourceCategory: ElectionSourceCategory;
+  gazetteUrl: string;
+  gazettePublishedAt: string;
   pressSummary: string;
   pressSources: PressSourceFormItem[];
   isAiSummarized: boolean;
@@ -192,6 +216,9 @@ export function createDefaultCandidateFormState(
     policyTagsText: "",
     avatarUrl: "",
     socialLinks: [],
+    sourceCategory: "press",
+    gazetteUrl: "",
+    gazettePublishedAt: "",
     pressSummary: "",
     pressSources: [],
     isAiSummarized: false,
@@ -229,6 +256,9 @@ export function candidateToFormState(
       ...link,
       _uid: `${candidate.id}-social-${index}`,
     })),
+    sourceCategory: candidate.sourceCategory,
+    gazetteUrl: candidate.gazetteUrl ?? "",
+    gazettePublishedAt: candidate.gazettePublishedAt ?? "",
     pressSummary: candidate.pressSummary,
     pressSources: candidate.pressSources.map((s, index) => ({
       ...s,
@@ -245,6 +275,10 @@ export function candidateToFormState(
   };
 }
 
+export interface IssueFieldFormItem extends ElectionIssueField {
+  _uid: string;
+}
+
 export function settingsToFormState(settings: ElectionSettingsRecord) {
   return {
     slug: settings.slug,
@@ -256,6 +290,12 @@ export function settingsToFormState(settings: ElectionSettingsRecord) {
     earlyVotingEnd: settings.earlyVotingEnd,
     votingDate: settings.votingDate,
     policyNote: settings.policyNote,
+    issueFields: normalizeIssueFields(settings.issueFields).map(
+      (field, index) => ({
+        ...field,
+        _uid: `issue-${field.key}-${index}`,
+      })
+    ),
   };
 }
 

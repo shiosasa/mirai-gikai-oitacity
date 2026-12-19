@@ -9,8 +9,10 @@ import {
   mergeCandidateSocialLinks,
   normalizeDirectAnswers,
   normalizeIssueAnswers,
+  normalizeIssueFields,
   normalizePressSources,
   normalizeSocialLinks,
+  normalizeSourceCategory,
   sanitizeHttpUrl,
   sortCandidatesByKana,
 } from "@mirai-gikai/shared/election/mayor-election";
@@ -27,6 +29,7 @@ function mapSettingsRow(row: {
   early_voting_end: string;
   voting_date: string;
   policy_note: string;
+  issue_fields: unknown;
   updated_at: string;
 }): ElectionSettingsRecord {
   return {
@@ -40,6 +43,7 @@ function mapSettingsRow(row: {
     earlyVotingEnd: row.early_voting_end,
     votingDate: row.voting_date,
     policyNote: row.policy_note,
+    issueFields: normalizeIssueFields(row.issue_fields),
     updatedAt: row.updated_at,
   };
 }
@@ -58,6 +62,9 @@ function mapCandidateRow(row: {
   policy_tags: string[];
   avatar_url: string | null;
   social_links: unknown;
+  source_category: string;
+  gazette_url: string | null;
+  gazette_published_at: string | null;
   press_summary: string;
   press_sources: unknown;
   is_ai_summarized: boolean;
@@ -90,6 +97,9 @@ function mapCandidateRow(row: {
       row.official_url,
       row.sns_url
     ),
+    sourceCategory: normalizeSourceCategory(row.source_category),
+    gazetteUrl: sanitizeHttpUrl(row.gazette_url),
+    gazettePublishedAt: row.gazette_published_at,
     pressSummary: row.press_summary ?? "",
     pressSources: normalizePressSources(row.press_sources),
     isAiSummarized: Boolean(row.is_ai_summarized),

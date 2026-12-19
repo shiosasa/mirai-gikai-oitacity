@@ -48,6 +48,9 @@ describe("electionCandidatePayloadSchema", () => {
       profileSummary: "経歴サンプル",
       policyTags: "子育て, 経済, 子育て",
       avatarUrl: "",
+      sourceCategory: "hybrid",
+      gazetteUrl: "https://www.city.oita.oita.jp/senkyo/koho.pdf",
+      gazettePublishedAt: "2027-04-19",
       socialLinks: [
         { type: "公式サイト", url: "https://example.com", label: "公式HP" },
         { type: "X", url: "https://x.com/oita" },
@@ -77,6 +80,11 @@ describe("electionCandidatePayloadSchema", () => {
       expect(result.data.isAiSummarized).toBe(true);
       expect(result.data.contactStatus).toBe("回答済");
       expect(result.data.answeredAt).toBe("2026-12-19");
+      expect(result.data.sourceCategory).toBe("hybrid");
+      expect(result.data.gazetteUrl).toBe(
+        "https://www.city.oita.oita.jp/senkyo/koho.pdf"
+      );
+      expect(result.data.gazettePublishedAt).toBe("2027-04-19");
       expect(result.data.directAnswers.priority_policy).toBe("");
     }
   });
