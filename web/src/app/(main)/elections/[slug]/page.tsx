@@ -6,6 +6,8 @@ import {
 } from "@/features/election/server/components/election-detail-view";
 import { loadPublicElectionPage } from "@/features/election/server/loaders/load-election-page";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata({
   params,
 }: {
