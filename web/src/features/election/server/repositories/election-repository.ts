@@ -15,8 +15,6 @@ import {
   sortCandidatesByKana,
 } from "@mirai-gikai/shared/election/mayor-election";
 import { createAdminClient } from "@mirai-gikai/supabase";
-import { unstable_cache } from "next/cache";
-import { CACHE_TAGS } from "@/lib/cache-tags";
 
 function mapSettingsRow(row: {
   id: string;
@@ -143,15 +141,14 @@ async function queryPublishedCandidates(
   return sortCandidatesByKana((data ?? []).map(mapCandidateRow));
 }
 
-export const getPublicElectionSettings = unstable_cache(
-  async (slug: string = DEFAULT_ELECTION_SLUG) => queryElectionSettings(slug),
-  ["public-election-settings"],
-  { tags: [CACHE_TAGS.ELECTION], revalidate: 3600 }
-);
+export async function getPublicElectionSettings(
+  slug: string = DEFAULT_ELECTION_SLUG
+) {
+  return queryElectionSettings(slug);
+}
 
-export const getPublicElectionCandidates = unstable_cache(
-  async (slug: string = DEFAULT_ELECTION_SLUG) =>
-    queryPublishedCandidates(slug),
-  ["public-election-candidates"],
-  { tags: [CACHE_TAGS.ELECTION], revalidate: 3600 }
-);
+export async function getPublicElectionCandidates(
+  slug: string = DEFAULT_ELECTION_SLUG
+) {
+  return queryPublishedCandidates(slug);
+}
