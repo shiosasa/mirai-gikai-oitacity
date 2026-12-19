@@ -183,7 +183,7 @@ export function ElectionDetailView({
   candidates: ElectionCandidateRecord[];
 }) {
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 pt-28 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
       {/* ヘッダー */}
       <header className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -241,8 +241,8 @@ export function ElectionDetailView({
                   </span>
                 </dd>
               </div>
-              <div className="rounded-lg border border-mirai-border bg-mirai-surface p-3">
-                <dt className="text-xs font-semibold text-mirai-text-muted">
+              <div className="rounded-lg border border-oita-pink-accent bg-oita-pink-light p-3">
+                <dt className="text-xs font-semibold text-oita-pink">
                   投開票日
                 </dt>
                 <dd className="mt-1 whitespace-nowrap text-sm font-bold text-mirai-text">
