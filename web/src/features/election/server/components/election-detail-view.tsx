@@ -9,6 +9,7 @@ import {
   ArrowLeft,
   Bot,
   CalendarDays,
+  ChevronDown,
   ExternalLink,
   FileText,
   Info,
@@ -47,7 +48,7 @@ function CandidateAvatar({
   name: string;
 }) {
   return (
-    <div className="aspect-square w-full overflow-hidden rounded-xl border border-mirai-border bg-mirai-surface-light">
+    <div className="size-24 sm:size-28 shrink-0 aspect-square overflow-hidden rounded-xl border border-mirai-border bg-mirai-surface-light">
       {avatarUrl ? (
         <img
           src={avatarUrl}
@@ -55,9 +56,11 @@ function CandidateAvatar({
           className="size-full object-cover"
         />
       ) : (
-        <div className="flex size-full flex-col items-center justify-center gap-2 p-4 text-center text-mirai-text-muted">
-          <UserRound className="size-12 stroke-1" aria-hidden="true" />
-          <span className="text-xs font-medium">似顔絵作成中</span>
+        <div className="flex size-full flex-col items-center justify-center gap-1 p-2 text-center text-mirai-text-muted">
+          <UserRound className="size-8 stroke-1" aria-hidden="true" />
+          <span className="text-[10px] font-medium leading-tight">
+            似顔絵作成中
+          </span>
         </div>
       )}
     </div>
@@ -73,98 +76,85 @@ function CandidateCard({ candidate }: { candidate: ElectionCandidateRecord }) {
 
   return (
     <Card className="flex h-full flex-col border-mirai-border bg-card shadow-none">
-      <CardHeader className="space-y-4 pb-3">
-        <CandidateAvatar
-          avatarUrl={candidate.avatarUrl}
-          name={candidate.name}
-        />
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline" className="border-mirai-border">
-              {candidate.status}
-            </Badge>
-            {ELECTION_CONSTANTS.showDistrict && candidate.district && (
-              <Badge variant="secondary">{candidate.district}</Badge>
-            )}
-            {candidate.age !== null && (
-              <span className="text-xs text-mirai-text-secondary">
-                {candidate.age}歳
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-mirai-text-muted">{candidate.kana}</p>
-          <h3 className="text-xl font-bold text-mirai-text">
-            {candidate.name}
-          </h3>
-        </div>
-      </CardHeader>
-
-      <CardContent className="flex flex-1 flex-col justify-between gap-4 text-sm">
-        <div className="space-y-4">
-          <div>
-            <p className="text-xs font-semibold text-mirai-text-muted">
-              政党推薦・支持状況
-            </p>
-            <p className="mt-0.5 text-mirai-text">
+      <CardHeader className="pb-3">
+        <div className="flex items-start gap-4">
+          <CandidateAvatar
+            avatarUrl={candidate.avatarUrl}
+            name={candidate.name}
+          />
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge variant="outline" className="border-mirai-border">
+                {candidate.status}
+              </Badge>
+              {ELECTION_CONSTANTS.showDistrict && candidate.district && (
+                <Badge variant="secondary">{candidate.district}</Badge>
+              )}
+              {candidate.age !== null && (
+                <span className="text-xs text-mirai-text-secondary">
+                  {candidate.age}歳
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-mirai-text-muted">{candidate.kana}</p>
+            <h3 className="text-lg font-bold text-mirai-text sm:text-xl">
+              {candidate.name}
+            </h3>
+            <p className="text-xs text-mirai-text-secondary">
               {candidate.partySupport || "未発表"}
             </p>
           </div>
+        </div>
+      </CardHeader>
 
+      <CardContent className="flex flex-1 flex-col justify-between gap-3 text-sm">
+        <div className="space-y-3">
           <div>
             <p className="text-xs font-semibold text-mirai-text-muted">
               主な経歴
             </p>
-            <p className="mt-0.5 whitespace-pre-wrap leading-relaxed text-mirai-text-secondary">
+            <p className="mt-0.5 whitespace-pre-wrap text-xs leading-relaxed text-mirai-text-secondary">
               {candidate.profileSummary || "確認中"}
             </p>
           </div>
 
-          <div>
-            <p className="text-xs font-semibold text-mirai-text-muted">
-              主な主張キーワード
-            </p>
-            {candidate.policyTags.length > 0 ? (
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {candidate.policyTags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-full bg-mirai-surface-tag px-2.5 py-0.5 text-xs text-mirai-text-secondary"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="mt-0.5 text-mirai-text-muted">確認中</p>
-            )}
-          </div>
+          {candidate.policyTags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {candidate.policyTags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full bg-mirai-surface-tag px-2.5 py-0.5 text-xs text-mirai-text-secondary"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
 
           {/* AIが報道・会見を整理した情報 */}
-          <div className="space-y-2 rounded-lg border border-mirai-border bg-mirai-surface p-3">
-            <div className="flex flex-wrap items-center justify-between gap-1.5">
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-mirai-text">
-                <Bot className="size-3.5 text-primary" aria-hidden="true" />
-                {candidate.isAiSummarized
-                  ? "報道・会見をもとにAIで整理"
-                  : "報道・会見ベースの情報"}
-              </span>
-            </div>
+          <div className="space-y-1.5 rounded-lg border border-mirai-border bg-mirai-surface p-3">
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-mirai-text">
+              <Bot className="size-3.5 text-primary" aria-hidden="true" />
+              {candidate.isAiSummarized
+                ? "報道・会見をもとにAIで整理"
+                : "報道・会見ベースの情報"}
+            </span>
             <p className="whitespace-pre-wrap text-xs leading-relaxed text-mirai-text-secondary">
               {candidate.pressSummary || "報道・会見内容を確認中です。"}
             </p>
             {candidate.pressSources.length > 0 && (
-              <ul className="space-y-1 border-t border-mirai-border pt-2">
+              <ul className="space-y-1 border-t border-mirai-border pt-1.5">
                 {candidate.pressSources.map((source, idx) => (
-                  <li key={`${source.url}-${idx}`} className="text-xs">
+                  <li key={`${source.url}-${idx}`} className="text-[11px]">
                     <a
                       href={source.url}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-primary hover:underline"
                     >
-                      <span>{source.title}</span>
+                      <span className="line-clamp-1">{source.title}</span>
                       {source.date && (
-                        <span className="text-mirai-text-muted">
+                        <span className="shrink-0 text-mirai-text-muted">
                           （{source.date}）
                         </span>
                       )}
@@ -180,7 +170,7 @@ function CandidateCard({ candidate }: { candidate: ElectionCandidateRecord }) {
           </div>
 
           {/* 本人・事務所の回答情報 */}
-          <div className="space-y-2 rounded-lg border border-oita-pink-accent bg-oita-pink-light/60 p-3">
+          <div className="space-y-1.5 rounded-lg border border-oita-pink-accent bg-oita-pink-light/60 p-3">
             <div className="flex flex-wrap items-center justify-between gap-1.5">
               <span className="inline-flex items-center gap-1 text-xs font-bold text-mirai-text">
                 <MessageSquareQuote
@@ -198,7 +188,7 @@ function CandidateCard({ candidate }: { candidate: ElectionCandidateRecord }) {
             </div>
 
             {hasDirectContent ? (
-              <div className="space-y-2 text-xs">
+              <div className="space-y-1.5 text-xs">
                 {candidate.directHeadline && (
                   <p className="font-semibold text-mirai-text">
                     注目政策：{candidate.directHeadline}
@@ -235,9 +225,9 @@ function CandidateCard({ candidate }: { candidate: ElectionCandidateRecord }) {
         </div>
 
         {/* 拡張SNS・公式リンク & 出典メモ */}
-        <div className="space-y-2 border-t border-mirai-border pt-3">
+        <div className="space-y-1.5 border-t border-mirai-border pt-2.5">
           {candidate.socialLinks.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {candidate.socialLinks.map((link, idx) => {
                 const Icon = ELECTION_SOCIAL_ICON_MAP[link.type];
                 return (
@@ -246,12 +236,12 @@ function CandidateCard({ candidate }: { candidate: ElectionCandidateRecord }) {
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-full border border-mirai-border bg-mirai-surface px-2.5 py-1 text-xs font-medium text-mirai-text transition-colors hover:border-primary hover:text-primary"
+                    className="inline-flex items-center gap-1 rounded-full border border-mirai-border bg-mirai-surface px-2.5 py-1 text-[11px] font-medium text-mirai-text transition-colors hover:border-primary hover:text-primary"
                   >
-                    <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                    <Icon className="size-3 shrink-0" aria-hidden="true" />
                     <span>{link.label || link.type}</span>
                     <ExternalLink
-                      className="size-3 shrink-0"
+                      className="size-2.5 shrink-0"
                       aria-hidden="true"
                     />
                   </a>
@@ -261,7 +251,7 @@ function CandidateCard({ candidate }: { candidate: ElectionCandidateRecord }) {
           ) : (
             <p className="text-xs text-mirai-text-muted">公式HP・SNS：未掲載</p>
           )}
-          <p className="text-xs text-mirai-text-muted">
+          <p className="text-[11px] text-mirai-text-muted">
             出典・確認日：{candidate.sourceNote || "確認中"}
           </p>
         </div>
@@ -307,9 +297,9 @@ export function ElectionDetailView({
   candidates: ElectionCandidateRecord[];
 }) {
   return (
-    <Container className="space-y-8 py-8 pt-28">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 pt-28 sm:px-6 lg:px-8">
       {/* ヘッダー */}
-      <header className="space-y-3">
+      <header className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center rounded-full border border-oita-pink-accent bg-oita-pink-light px-3 py-1 text-xs font-bold text-oita-pink">
             特設ページ
@@ -329,42 +319,42 @@ export function ElectionDetailView({
       {/* 選挙スケジュール */}
       <section aria-labelledby="election-schedule-heading">
         <Card className="border-mirai-border bg-card shadow-none">
-          <CardHeader className="pb-3">
+          <CardHeader className="pb-2 pt-4">
             <CardTitle
               id="election-schedule-heading"
-              className="flex items-center gap-2 text-lg text-mirai-text"
+              className="flex items-center gap-2 text-base text-mirai-text"
             >
               <CalendarDays
-                className="size-5 text-primary"
+                className="size-4 text-primary"
                 aria-hidden="true"
               />
               選挙スケジュール
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <dl className="grid gap-4 sm:grid-cols-3">
-              <div className="rounded-lg border border-mirai-border bg-mirai-surface p-4">
+          <CardContent className="pb-4">
+            <dl className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-lg border border-mirai-border bg-mirai-surface p-3">
                 <dt className="text-xs font-semibold text-mirai-text-muted">
                   告示日
                 </dt>
-                <dd className="mt-1 text-base font-bold text-mirai-text">
+                <dd className="mt-0.5 text-sm font-bold text-mirai-text sm:text-base">
                   {formatElectionDateJa(settings.noticeDate)}
                 </dd>
               </div>
-              <div className="rounded-lg border border-mirai-border bg-mirai-surface p-4">
+              <div className="rounded-lg border border-mirai-border bg-mirai-surface p-3">
                 <dt className="text-xs font-semibold text-mirai-text-muted">
                   期日前投票期間
                 </dt>
-                <dd className="mt-1 text-base font-bold text-mirai-text">
+                <dd className="mt-0.5 text-sm font-bold text-mirai-text sm:text-base">
                   {formatElectionDateJa(settings.earlyVotingStart)} 〜{" "}
                   {formatElectionDateJa(settings.earlyVotingEnd)}
                 </dd>
               </div>
-              <div className="rounded-lg border border-mirai-border bg-mirai-surface p-4">
+              <div className="rounded-lg border border-mirai-border bg-mirai-surface p-3">
                 <dt className="text-xs font-semibold text-mirai-text-muted">
                   投開票日
                 </dt>
-                <dd className="mt-1 text-base font-bold text-mirai-text">
+                <dd className="mt-0.5 text-sm font-bold text-mirai-text sm:text-base">
                   {formatElectionDateJa(settings.votingDate)}
                 </dd>
               </div>
@@ -373,25 +363,37 @@ export function ElectionDetailView({
         </Card>
       </section>
 
-      {/* 掲載基準ボックス */}
+      {/* 掲載基準ボックス（押したら開く折りたたみ） */}
       {settings.policyNote && (
         <section aria-labelledby="election-policy-heading">
-          <Card className="border-mirai-border bg-mirai-surface-warm shadow-none">
-            <CardHeader className="pb-2">
-              <CardTitle
-                id="election-policy-heading"
-                className="flex items-center gap-2 text-base text-mirai-text"
-              >
-                <Scale className="size-4 text-primary" aria-hidden="true" />
-                掲載基準・中立性に関するルール
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="whitespace-pre-wrap text-sm leading-relaxed text-mirai-text-secondary">
+          <details className="group rounded-xl border border-oita-pink-accent bg-oita-pink-light p-4 text-sm text-mirai-text-secondary">
+            <summary
+              id="election-policy-heading"
+              className="flex cursor-pointer list-none items-center justify-between gap-2 font-bold leading-snug text-mirai-text"
+            >
+              <span className="flex items-center gap-2">
+                <Scale
+                  className="size-4 shrink-0 text-oita-pink"
+                  aria-hidden="true"
+                />
+                <span>
+                  掲載基準・中立性に関するルール
+                  <span className="ml-2 text-xs font-semibold text-oita-pink">
+                    （押したら見れるで！）
+                  </span>
+                </span>
+              </span>
+              <ChevronDown
+                className="size-4 shrink-0 text-oita-pink transition-transform group-open:rotate-180"
+                aria-hidden="true"
+              />
+            </summary>
+            <div className="mt-3 border-t border-oita-pink-accent pt-3">
+              <p className="whitespace-pre-wrap text-xs leading-relaxed text-mirai-text-secondary sm:text-sm">
                 {settings.policyNote}
               </p>
-            </CardContent>
-          </Card>
+            </div>
+          </details>
         </section>
       )}
 
@@ -419,7 +421,7 @@ export function ElectionDetailView({
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2 pc:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-2 pc:grid-cols-3">
             {candidates.map((candidate) => (
               <CandidateCard key={candidate.id} candidate={candidate} />
             ))}
@@ -431,7 +433,7 @@ export function ElectionDetailView({
       {candidates.length > 0 && (
         <section
           aria-labelledby="election-comparison-heading"
-          className="space-y-4"
+          className="space-y-3"
         >
           <div className="space-y-1">
             <h2
@@ -551,6 +553,6 @@ export function ElectionDetailView({
           </CardContent>
         </Card>
       </section>
-    </Container>
+    </div>
   );
 }
