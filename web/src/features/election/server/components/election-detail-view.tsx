@@ -11,6 +11,7 @@ import {
   Bot,
   CalendarDays,
   ChevronDown,
+  ExternalLink,
   FileText,
   Info,
   Landmark,
@@ -316,27 +317,87 @@ export function ElectionDetailView({
           </div>
 
           <div className="space-y-4">
-            {/* 報道・会見の要旨（コンパクト表示） */}
+            {/* 報道・会見の要旨（クリックで全文・出典を展開） */}
             <div className="overflow-hidden rounded-xl border border-mirai-border bg-card">
-              <div className="flex items-center gap-1.5 border-b border-mirai-border bg-mirai-surface px-4 py-2.5 text-sm font-bold text-mirai-text">
-                <Bot className="size-4 text-primary" aria-hidden="true" />
-                <span>報道・会見の要旨（AIによる整理）</span>
+              <div className="flex items-center justify-between gap-2 border-b border-mirai-border bg-mirai-surface px-4 py-2.5 text-sm font-bold text-mirai-text">
+                <span className="flex items-center gap-1.5">
+                  <Bot className="size-4 text-primary" aria-hidden="true" />
+                  <span>報道・会見の要旨（AIによる整理）</span>
+                </span>
+                <span className="text-[11px] font-normal text-mirai-text-muted">
+                  クリックで全文・出典を表示
+                </span>
               </div>
               <div className="grid divide-y divide-mirai-border md:grid-cols-3 md:divide-x md:divide-y-0">
                 {candidates.map((candidate) => (
-                  <div key={candidate.id} className="space-y-1.5 p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-mirai-text">
-                        {candidate.name}
+                  <details key={candidate.id} className="group p-4">
+                    <summary className="cursor-pointer list-none space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-mirai-text">
+                          {candidate.name}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-xs text-mirai-text-muted">
+                          <span>{candidate.status}</span>
+                          <ChevronDown
+                            className="size-3.5 text-primary transition-transform group-open:rotate-180"
+                            aria-hidden="true"
+                          />
+                        </span>
+                      </div>
+                      <p className="line-clamp-3 text-xs leading-relaxed text-mirai-text-secondary group-open:hidden">
+                        {candidate.pressSummary || "確認中"}
+                      </p>
+                      <span className="inline-block text-[11px] font-semibold text-primary group-open:hidden">
+                        クリックで全文を見る
                       </span>
-                      <span className="text-xs text-mirai-text-muted">
-                        {candidate.status}
-                      </span>
+                    </summary>
+                    <div className="mt-2 space-y-2.5 text-xs leading-relaxed text-mirai-text-secondary">
+                      <p className="whitespace-pre-wrap">
+                        {candidate.pressSummary || "確認中"}
+                      </p>
+                      {candidate.pressSources.length > 0 && (
+                        <ul className="space-y-1 border-t border-mirai-border pt-2">
+                          {candidate.pressSources.map((source, idx) => (
+                            <li
+                              key={`${source.url}-${idx}`}
+                              className="text-[11px]"
+                            >
+                              <a
+                                href={source.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-primary hover:underline"
+                              >
+                                <span className="line-clamp-1">
+                                  {source.title}
+                                </span>
+                                {source.date && (
+                                  <span className="shrink-0 text-mirai-text-muted">
+                                    （{source.date}）
+                                  </span>
+                                )}
+                                <ExternalLink
+                                  className="size-3 shrink-0"
+                                  aria-hidden="true"
+                                />
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {ELECTION_CONSTANTS.enableCandidateDetailPage && (
+                        <div className="pt-1">
+                          <Link
+                            href={`/elections/${settings.slug}/${candidate.id}`}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+                          >
+                            <span>個人詳細ページを見る</span>
+                            <ArrowRight className="size-3" aria-hidden="true" />
+                          </Link>
+                        </div>
+                      )}
                     </div>
-                    <p className="line-clamp-3 text-xs leading-relaxed text-mirai-text-secondary">
-                      {candidate.pressSummary || "確認中"}
-                    </p>
-                  </div>
+                  </details>
                 ))}
               </div>
             </div>
