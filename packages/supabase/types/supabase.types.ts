@@ -55,10 +55,17 @@ export type Database = {
       election_candidates: {
         Row: {
           age: number | null
+          answered_at: string | null
           avatar_url: string | null
+          contact_status: string
           created_at: string
+          direct_answers: Json
+          direct_headline: string
+          district: string | null
+          election_id: string | null
           election_slug: string
           id: string
+          is_ai_summarized: boolean
           is_published: boolean
           issue_answers: Json
           kana: string
@@ -66,18 +73,28 @@ export type Database = {
           official_url: string | null
           party_support: string
           policy_tags: string[]
+          press_sources: Json
+          press_summary: string
           profile_summary: string
           sns_url: string | null
+          social_links: Json
           source_note: string
           status: string
           updated_at: string
         }
         Insert: {
           age?: number | null
+          answered_at?: string | null
           avatar_url?: string | null
+          contact_status?: string
           created_at?: string
+          direct_answers?: Json
+          direct_headline?: string
+          district?: string | null
+          election_id?: string | null
           election_slug: string
           id?: string
+          is_ai_summarized?: boolean
           is_published?: boolean
           issue_answers?: Json
           kana: string
@@ -85,18 +102,28 @@ export type Database = {
           official_url?: string | null
           party_support?: string
           policy_tags?: string[]
+          press_sources?: Json
+          press_summary?: string
           profile_summary?: string
           sns_url?: string | null
+          social_links?: Json
           source_note?: string
           status: string
           updated_at?: string
         }
         Update: {
           age?: number | null
+          answered_at?: string | null
           avatar_url?: string | null
+          contact_status?: string
           created_at?: string
+          direct_answers?: Json
+          direct_headline?: string
+          district?: string | null
+          election_id?: string | null
           election_slug?: string
           id?: string
+          is_ai_summarized?: boolean
           is_published?: boolean
           issue_answers?: Json
           kana?: string
@@ -104,13 +131,23 @@ export type Database = {
           official_url?: string | null
           party_support?: string
           policy_tags?: string[]
+          press_sources?: Json
+          press_summary?: string
           profile_summary?: string
           sns_url?: string | null
+          social_links?: Json
           source_note?: string
           status?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "election_candidates_election_id_fkey"
+            columns: ["election_id"]
+            isOneToOne: false
+            referencedRelation: "election_settings"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "election_candidates_election_slug_fkey"
             columns: ["election_slug"]

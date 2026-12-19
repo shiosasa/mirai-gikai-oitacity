@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  createEmptyDirectAnswers,
   createEmptyIssueAnswers,
   formatElectionDateJa,
   isElectionPubliclyVisible,
+  mergeCandidateSocialLinks,
+  normalizeDirectAnswers,
   normalizeIssueAnswers,
   normalizePolicyTags,
+  normalizePressSources,
+  normalizeSocialLinks,
   sanitizeHttpUrl,
   shouldShowElectionTopBanner,
   sortCandidatesByKana,
@@ -50,6 +55,74 @@ describe("normalizeIssueAnswers", () => {
       transport_machizukuri: "",
       admin_dx: "",
     });
+  });
+});
+
+describe("normalizeDirectAnswers", () => {
+  it("共通質問の欠損キーや非文字列を空文字に正規化する", () => {
+    expect(normalizeDirectAnswers(undefined)).toEqual(
+      createEmptyDirectAnswers()
+    );
+    expect(
+      normalizeDirectAnswers({
+        vision: "  市民参加の市政  ",
+        priority_policy: 123,
+      })
+    ).toEqual({
+      vision: "市民参加の市政",
+      priority_policy: "",
+      citizen_message: "",
+    });
+  });
+});
+
+describe("normalizeSocialLinks & mergeCandidateSocialLinks", () => {
+  it("有効な種別と http/https URL のみ残す", () => {
+    const normalized = normalizeSocialLinks([
+      { type: "X", url: "https://x.com/example", label: "公式X" },
+      { type: "不正種別", url: "https://example.com" },
+      { type: "公式サイト", url: "javascript:alert(1)" },
+      { type: "TikTok", url: "https://www.tiktok.com/@oita" },
+    ]);
+    expect(normalized).toEqual([
+      { type: "X", url: "https://x.com/example", label: "公式X" },
+      { type: "TikTok", url: "https://www.tiktok.com/@oita" },
+    ]);
+  });
+
+  it("socialLinks が空の場合のみ旧 officialUrl / snsUrl からフォールバック生成する", () => {
+    expect(
+      mergeCandidateSocialLinks(
+        [],
+        "https://example.com/official",
+        "https://x.com/test"
+      )
+    ).toEqual([
+      { type: "公式サイト", url: "https://example.com/official" },
+      { type: "X", url: "https://x.com/test" },
+    ]);
+  });
+});
+
+describe("normalizePressSources", () => {
+  it("タイトルと安全なURLが揃った出典のみ保持する", () => {
+    expect(
+      normalizePressSources([
+        {
+          title: "大分合同新聞 報道",
+          url: "https://www.oita-press.co.jp/",
+          date: "2026-12-18",
+        },
+        { title: "", url: "https://example.com" },
+        { title: "危険リンク", url: "javascript:void(0)" },
+      ])
+    ).toEqual([
+      {
+        title: "大分合同新聞 報道",
+        url: "https://www.oita-press.co.jp/",
+        date: "2026-12-18",
+      },
+    ]);
   });
 });
 

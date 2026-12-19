@@ -1,18 +1,19 @@
 import "server-only";
 
 import {
-  ELECTION_ISSUE_FIELDS,
   type ElectionCandidateRecord,
   type ElectionSettingsRecord,
   formatElectionDateJa,
 } from "@mirai-gikai/shared/election/mayor-election";
 import {
   ArrowLeft,
+  Bot,
   CalendarDays,
   ExternalLink,
   FileText,
   Info,
   Landmark,
+  MessageSquareQuote,
   MessagesSquare,
   Scale,
   UserRound,
@@ -22,6 +23,10 @@ import { Container } from "@/components/layouts/container";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  ELECTION_CONSTANTS,
+  ELECTION_SOCIAL_ICON_MAP,
+} from "@/lib/electionConstants";
 
 function formatUpdatedAt(isoString: string): string {
   const date = new Date(isoString);
@@ -60,6 +65,12 @@ function CandidateAvatar({
 }
 
 function CandidateCard({ candidate }: { candidate: ElectionCandidateRecord }) {
+  const hasDirectContent =
+    candidate.directHeadline.trim() !== "" ||
+    ELECTION_CONSTANTS.directQuestionFields.some(
+      (q) => candidate.directAnswers[q.key].trim() !== ""
+    );
+
   return (
     <Card className="flex h-full flex-col border-mirai-border bg-card shadow-none">
       <CardHeader className="space-y-4 pb-3">
@@ -72,6 +83,9 @@ function CandidateCard({ candidate }: { candidate: ElectionCandidateRecord }) {
             <Badge variant="outline" className="border-mirai-border">
               {candidate.status}
             </Badge>
+            {ELECTION_CONSTANTS.showDistrict && candidate.district && (
+              <Badge variant="secondary">{candidate.district}</Badge>
+            )}
             {candidate.age !== null && (
               <span className="text-xs text-mirai-text-secondary">
                 {candidate.age}歳
@@ -86,7 +100,7 @@ function CandidateCard({ candidate }: { candidate: ElectionCandidateRecord }) {
       </CardHeader>
 
       <CardContent className="flex flex-1 flex-col justify-between gap-4 text-sm">
-        <div className="space-y-3">
+        <div className="space-y-4">
           <div>
             <p className="text-xs font-semibold text-mirai-text-muted">
               政党推薦・支持状況
@@ -124,37 +138,129 @@ function CandidateCard({ candidate }: { candidate: ElectionCandidateRecord }) {
               <p className="mt-0.5 text-mirai-text-muted">確認中</p>
             )}
           </div>
-        </div>
 
-        <div className="space-y-2 border-t border-mirai-border pt-3">
-          <div className="flex flex-wrap gap-3 text-xs">
-            {candidate.officialUrl ? (
-              <a
-                href={candidate.officialUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-              >
-                公式サイト
-                <ExternalLink className="size-3.5" aria-hidden="true" />
-              </a>
-            ) : (
-              <span className="text-mirai-text-muted">公式サイト：未掲載</span>
-            )}
-            {candidate.snsUrl ? (
-              <a
-                href={candidate.snsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-              >
-                SNS
-                <ExternalLink className="size-3.5" aria-hidden="true" />
-              </a>
-            ) : (
-              <span className="text-mirai-text-muted">SNS：未掲載</span>
+          {/* AIが報道・会見を整理した情報 */}
+          <div className="space-y-2 rounded-lg border border-mirai-border bg-mirai-surface p-3">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <span className="inline-flex items-center gap-1 text-xs font-bold text-mirai-text">
+                <Bot className="size-3.5 text-primary" aria-hidden="true" />
+                {candidate.isAiSummarized
+                  ? "報道・会見をもとにAIで整理"
+                  : "報道・会見ベースの情報"}
+              </span>
+            </div>
+            <p className="whitespace-pre-wrap text-xs leading-relaxed text-mirai-text-secondary">
+              {candidate.pressSummary || "報道・会見内容を確認中です。"}
+            </p>
+            {candidate.pressSources.length > 0 && (
+              <ul className="space-y-1 border-t border-mirai-border pt-2">
+                {candidate.pressSources.map((source, idx) => (
+                  <li key={`${source.url}-${idx}`} className="text-xs">
+                    <a
+                      href={source.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-primary hover:underline"
+                    >
+                      <span>{source.title}</span>
+                      {source.date && (
+                        <span className="text-mirai-text-muted">
+                          （{source.date}）
+                        </span>
+                      )}
+                      <ExternalLink
+                        className="size-3 shrink-0"
+                        aria-hidden="true"
+                      />
+                    </a>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
+
+          {/* 本人・事務所の回答情報 */}
+          <div className="space-y-2 rounded-lg border border-oita-pink-accent bg-oita-pink-light/60 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <span className="inline-flex items-center gap-1 text-xs font-bold text-mirai-text">
+                <MessageSquareQuote
+                  className="size-3.5 text-oita-pink"
+                  aria-hidden="true"
+                />
+                本人・事務所の回答情報
+              </span>
+              <Badge
+                variant="outline"
+                className="border-oita-pink-accent bg-card text-[11px] text-mirai-text"
+              >
+                {candidate.contactStatus}
+              </Badge>
+            </div>
+
+            {hasDirectContent ? (
+              <div className="space-y-2 text-xs">
+                {candidate.directHeadline && (
+                  <p className="font-semibold text-mirai-text">
+                    注目政策：{candidate.directHeadline}
+                  </p>
+                )}
+                {ELECTION_CONSTANTS.directQuestionFields.map((field) => {
+                  const ans = candidate.directAnswers[field.key];
+                  if (!ans) return null;
+                  return (
+                    <div key={field.key}>
+                      <p className="font-semibold text-mirai-text-muted">
+                        {field.label}
+                      </p>
+                      <p className="mt-0.5 whitespace-pre-wrap leading-relaxed text-mirai-text-secondary">
+                        {ans}
+                      </p>
+                    </div>
+                  );
+                })}
+                {candidate.answeredAt && (
+                  <p className="text-[11px] text-mirai-text-muted">
+                    回答日：{formatElectionDateJa(candidate.answeredAt)}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-mirai-text-secondary">
+                {candidate.contactStatus === "回答辞退"
+                  ? "本人・事務所へのアンケートは回答辞退となっています。"
+                  : "本人・事務所への直接取材・アンケート回答は確認中です。"}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* 拡張SNS・公式リンク & 出典メモ */}
+        <div className="space-y-2 border-t border-mirai-border pt-3">
+          {candidate.socialLinks.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {candidate.socialLinks.map((link, idx) => {
+                const Icon = ELECTION_SOCIAL_ICON_MAP[link.type];
+                return (
+                  <a
+                    key={`${link.type}-${link.url}-${idx}`}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-full border border-mirai-border bg-mirai-surface px-2.5 py-1 text-xs font-medium text-mirai-text transition-colors hover:border-primary hover:text-primary"
+                  >
+                    <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>{link.label || link.type}</span>
+                    <ExternalLink
+                      className="size-3 shrink-0"
+                      aria-hidden="true"
+                    />
+                  </a>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-xs text-mirai-text-muted">公式HP・SNS：未掲載</p>
+          )}
           <p className="text-xs text-mirai-text-muted">
             出典・確認日：{candidate.sourceNote || "確認中"}
           </p>
@@ -332,7 +438,7 @@ export function ElectionDetailView({
               id="election-comparison-heading"
               className="text-xl font-bold text-mirai-text"
             >
-              争点別の比較
+              争点別の比較（報道・会見ベース整理）
             </h2>
             <p className="text-xs text-mirai-text-muted">
               各立候補予定者の公表資料・報道に基づく整理です（未確認項目は「確認中」と表示しています）。
@@ -364,7 +470,7 @@ export function ElectionDetailView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-mirai-border">
-                {ELECTION_ISSUE_FIELDS.map((field) => (
+                {ELECTION_CONSTANTS.issueFields.map((field) => (
                   <tr key={field.key} className="align-top">
                     <th
                       scope="row"

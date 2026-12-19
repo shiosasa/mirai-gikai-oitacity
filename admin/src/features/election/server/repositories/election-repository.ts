@@ -4,8 +4,13 @@ import {
   type CandidateStatus,
   DEFAULT_ELECTION_SLUG,
   type ElectionCandidateRecord,
+  type ElectionContactStatus,
   type ElectionSettingsRecord,
+  mergeCandidateSocialLinks,
+  normalizeDirectAnswers,
   normalizeIssueAnswers,
+  normalizePressSources,
+  normalizeSocialLinks,
   sortCandidatesByKana,
 } from "@mirai-gikai/shared/election/mayor-election";
 import { createAdminClient } from "@mirai-gikai/supabase";
@@ -44,7 +49,9 @@ function mapSettingsRow(row: {
 
 function mapCandidateRow(row: {
   id: string;
+  election_id: string | null;
   election_slug: string;
+  district: string | null;
   name: string;
   kana: string;
   age: number | null;
@@ -52,8 +59,16 @@ function mapCandidateRow(row: {
   party_support: string;
   profile_summary: string;
   policy_tags: string[];
-  issue_answers: unknown;
   avatar_url: string | null;
+  social_links: unknown;
+  press_summary: string;
+  press_sources: unknown;
+  is_ai_summarized: boolean;
+  issue_answers: unknown;
+  contact_status: string;
+  direct_headline: string;
+  direct_answers: unknown;
+  answered_at: string | null;
   official_url: string | null;
   sns_url: string | null;
   source_note: string;
@@ -62,7 +77,9 @@ function mapCandidateRow(row: {
 }): ElectionCandidateRecord {
   return {
     id: row.id,
+    electionId: row.election_id,
     electionSlug: row.election_slug,
+    district: row.district,
     name: row.name,
     kana: row.kana,
     age: row.age,
@@ -70,8 +87,20 @@ function mapCandidateRow(row: {
     partySupport: row.party_support,
     profileSummary: row.profile_summary,
     policyTags: row.policy_tags ?? [],
-    issueAnswers: normalizeIssueAnswers(row.issue_answers),
     avatarUrl: row.avatar_url,
+    socialLinks: mergeCandidateSocialLinks(
+      normalizeSocialLinks(row.social_links),
+      row.official_url,
+      row.sns_url
+    ),
+    pressSummary: row.press_summary ?? "",
+    pressSources: normalizePressSources(row.press_sources),
+    isAiSummarized: Boolean(row.is_ai_summarized),
+    issueAnswers: normalizeIssueAnswers(row.issue_answers),
+    contactStatus: (row.contact_status || "未依頼") as ElectionContactStatus,
+    directHeadline: row.direct_headline ?? "",
+    directAnswers: normalizeDirectAnswers(row.direct_answers),
+    answeredAt: row.answered_at,
     officialUrl: row.official_url,
     snsUrl: row.sns_url,
     sourceNote: row.source_note,
@@ -148,8 +177,30 @@ export async function upsertElectionCandidate(
 ): Promise<ElectionCandidateRecord> {
   const supabase = createAdminClient();
   const now = new Date().toISOString();
+
+  let resolvedElectionId = payload.electionId ?? null;
+  if (!resolvedElectionId) {
+    const { data: settingsRow } = await supabase
+      .from("election_settings")
+      .select("id")
+      .eq("slug", payload.electionSlug)
+      .maybeSingle();
+    resolvedElectionId = settingsRow?.id ?? null;
+  }
+
+  const firstOfficial =
+    payload.socialLinks.find((link) => link.type === "公式サイト")?.url ??
+    payload.officialUrl ??
+    null;
+  const firstSns =
+    payload.socialLinks.find((link) => link.type !== "公式サイト")?.url ??
+    payload.snsUrl ??
+    null;
+
   const record = {
+    election_id: resolvedElectionId,
     election_slug: payload.electionSlug,
+    district: payload.district,
     name: payload.name,
     kana: payload.kana,
     age: payload.age,
@@ -157,10 +208,18 @@ export async function upsertElectionCandidate(
     party_support: payload.partySupport,
     profile_summary: payload.profileSummary,
     policy_tags: payload.policyTags,
-    issue_answers: payload.issueAnswers,
     avatar_url: payload.avatarUrl,
-    official_url: payload.officialUrl,
-    sns_url: payload.snsUrl,
+    social_links: payload.socialLinks,
+    press_summary: payload.pressSummary,
+    press_sources: payload.pressSources,
+    is_ai_summarized: payload.isAiSummarized,
+    issue_answers: payload.issueAnswers,
+    contact_status: payload.contactStatus,
+    direct_headline: payload.directHeadline,
+    direct_answers: payload.directAnswers,
+    answered_at: payload.answeredAt,
+    official_url: firstOfficial,
+    sns_url: firstSns,
     source_note: payload.sourceNote,
     is_published: payload.isPublished,
     updated_at: now,

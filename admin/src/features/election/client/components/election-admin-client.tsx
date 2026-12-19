@@ -33,6 +33,7 @@ export function ElectionAdminClient({
           candidates={candidates}
           onChange={setCandidates}
           electionSlug={settings?.slug}
+          electionId={settings?.id ?? null}
         />
       </TabsContent>
 
