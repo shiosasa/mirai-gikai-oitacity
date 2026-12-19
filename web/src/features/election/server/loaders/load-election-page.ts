@@ -6,6 +6,7 @@ import {
   shouldShowElectionTopBanner,
 } from "@mirai-gikai/shared/election/mayor-election";
 import {
+  getPublicElectionCandidateById,
   getPublicElectionCandidates,
   getPublicElectionSettings,
 } from "../repositories/election-repository";
@@ -27,6 +28,27 @@ export async function loadPublicElectionPage(
     settings,
     isVisible: true as const,
     candidates,
+  };
+}
+
+export async function loadPublicCandidateDetailPage(
+  slug: string,
+  candidateId: string
+) {
+  const settings = await getPublicElectionSettings(slug);
+  if (!settings || !isElectionPubliclyVisible(settings)) {
+    return {
+      settings,
+      isVisible: false as const,
+      candidate: null,
+    };
+  }
+
+  const candidate = await getPublicElectionCandidateById(slug, candidateId);
+  return {
+    settings,
+    isVisible: true as const,
+    candidate,
   };
 }
 
