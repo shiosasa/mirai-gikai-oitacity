@@ -48,7 +48,7 @@ function CandidateAvatar({
   name: string;
 }) {
   return (
-    <div className="size-24 sm:size-28 shrink-0 aspect-square overflow-hidden rounded-xl border border-mirai-border bg-mirai-surface-light">
+    <div className="size-20 sm:size-24 shrink-0 aspect-square overflow-hidden rounded-xl border border-mirai-border bg-mirai-surface-light">
       {avatarUrl ? (
         <img
           src={avatarUrl}
@@ -56,8 +56,8 @@ function CandidateAvatar({
           className="size-full object-cover"
         />
       ) : (
-        <div className="flex size-full flex-col items-center justify-center gap-1 p-2 text-center text-mirai-text-muted">
-          <UserRound className="size-8 stroke-1" aria-hidden="true" />
+        <div className="flex size-full flex-col items-center justify-center gap-1 p-1.5 text-center text-mirai-text-muted">
+          <UserRound className="size-7 stroke-1" aria-hidden="true" />
           <span className="text-[10px] font-medium leading-tight">
             似顔絵作成中
           </span>
@@ -75,185 +75,194 @@ function CandidateCard({ candidate }: { candidate: ElectionCandidateRecord }) {
     );
 
   return (
-    <Card className="flex h-full flex-col border-mirai-border bg-card shadow-none">
-      <CardHeader className="pb-3">
-        <div className="flex items-start gap-4">
-          <CandidateAvatar
-            avatarUrl={candidate.avatarUrl}
-            name={candidate.name}
-          />
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge variant="outline" className="border-mirai-border">
-                {candidate.status}
-              </Badge>
-              {ELECTION_CONSTANTS.showDistrict && candidate.district && (
-                <Badge variant="secondary">{candidate.district}</Badge>
-              )}
-              {candidate.age !== null && (
-                <span className="text-xs text-mirai-text-secondary">
-                  {candidate.age}歳
-                </span>
-              )}
+    <Card className="border-mirai-border bg-card shadow-none">
+      <CardContent className="p-4 sm:p-5">
+        <div className="grid gap-4 md:grid-cols-12 md:items-start">
+          {/* 左：似顔絵・基本情報・SNS・出典メモ */}
+          <div className="space-y-3 md:col-span-4 md:border-r md:border-mirai-border md:pr-4">
+            <div className="flex items-start gap-3">
+              <CandidateAvatar
+                avatarUrl={candidate.avatarUrl}
+                name={candidate.name}
+              />
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Badge variant="outline" className="border-mirai-border">
+                    {candidate.status}
+                  </Badge>
+                  {ELECTION_CONSTANTS.showDistrict && candidate.district && (
+                    <Badge variant="secondary">{candidate.district}</Badge>
+                  )}
+                  {candidate.age !== null && (
+                    <span className="text-xs text-mirai-text-secondary">
+                      {candidate.age}歳
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-mirai-text-muted">
+                  {candidate.kana}
+                </p>
+                <h3 className="text-lg font-bold text-mirai-text">
+                  {candidate.name}
+                </h3>
+                <p className="text-xs text-mirai-text-secondary">
+                  {candidate.partySupport || "未発表"}
+                </p>
+              </div>
             </div>
-            <p className="text-xs text-mirai-text-muted">{candidate.kana}</p>
-            <h3 className="text-lg font-bold text-mirai-text sm:text-xl">
-              {candidate.name}
-            </h3>
-            <p className="text-xs text-mirai-text-secondary">
-              {candidate.partySupport || "未発表"}
-            </p>
-          </div>
-        </div>
-      </CardHeader>
 
-      <CardContent className="flex flex-1 flex-col justify-between gap-3 text-sm">
-        <div className="space-y-3">
-          <div>
-            <p className="text-xs font-semibold text-mirai-text-muted">
-              主な経歴
-            </p>
-            <p className="mt-0.5 whitespace-pre-wrap text-xs leading-relaxed text-mirai-text-secondary">
-              {candidate.profileSummary || "確認中"}
-            </p>
-          </div>
-
-          {candidate.policyTags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {candidate.policyTags.map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded-full bg-mirai-surface-tag px-2.5 py-0.5 text-xs text-mirai-text-secondary"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-          )}
-
-          {/* AIが報道・会見を整理した情報 */}
-          <div className="space-y-1.5 rounded-lg border border-mirai-border bg-mirai-surface p-3">
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-mirai-text">
-              <Bot className="size-3.5 text-primary" aria-hidden="true" />
-              {candidate.isAiSummarized
-                ? "報道・会見をもとにAIで整理"
-                : "報道・会見ベースの情報"}
-            </span>
-            <p className="whitespace-pre-wrap text-xs leading-relaxed text-mirai-text-secondary">
-              {candidate.pressSummary || "報道・会見内容を確認中です。"}
-            </p>
-            {candidate.pressSources.length > 0 && (
-              <ul className="space-y-1 border-t border-mirai-border pt-1.5">
-                {candidate.pressSources.map((source, idx) => (
-                  <li key={`${source.url}-${idx}`} className="text-[11px]">
+            {candidate.socialLinks.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {candidate.socialLinks.map((link, idx) => {
+                  const Icon = ELECTION_SOCIAL_ICON_MAP[link.type];
+                  return (
                     <a
-                      href={source.url}
+                      key={`${link.type}-${link.url}-${idx}`}
+                      href={link.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-primary hover:underline"
+                      className="inline-flex items-center gap-1 rounded-full border border-mirai-border bg-mirai-surface px-2.5 py-1 text-[11px] font-medium text-mirai-text transition-colors hover:border-primary hover:text-primary"
                     >
-                      <span className="line-clamp-1">{source.title}</span>
-                      {source.date && (
-                        <span className="shrink-0 text-mirai-text-muted">
-                          （{source.date}）
-                        </span>
-                      )}
+                      <Icon className="size-3 shrink-0" aria-hidden="true" />
+                      <span>{link.label || link.type}</span>
                       <ExternalLink
-                        className="size-3 shrink-0"
+                        className="size-2.5 shrink-0"
                         aria-hidden="true"
                       />
                     </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          {/* 本人・事務所の回答情報 */}
-          <div className="space-y-1.5 rounded-lg border border-oita-pink-accent bg-oita-pink-light/60 p-3">
-            <div className="flex flex-wrap items-center justify-between gap-1.5">
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-mirai-text">
-                <MessageSquareQuote
-                  className="size-3.5 text-oita-pink"
-                  aria-hidden="true"
-                />
-                本人・事務所の回答情報
-              </span>
-              <Badge
-                variant="outline"
-                className="border-oita-pink-accent bg-card text-[11px] text-mirai-text"
-              >
-                {candidate.contactStatus}
-              </Badge>
-            </div>
-
-            {hasDirectContent ? (
-              <div className="space-y-1.5 text-xs">
-                {candidate.directHeadline && (
-                  <p className="font-semibold text-mirai-text">
-                    注目政策：{candidate.directHeadline}
-                  </p>
-                )}
-                {ELECTION_CONSTANTS.directQuestionFields.map((field) => {
-                  const ans = candidate.directAnswers[field.key];
-                  if (!ans) return null;
-                  return (
-                    <div key={field.key}>
-                      <p className="font-semibold text-mirai-text-muted">
-                        {field.label}
-                      </p>
-                      <p className="mt-0.5 whitespace-pre-wrap leading-relaxed text-mirai-text-secondary">
-                        {ans}
-                      </p>
-                    </div>
                   );
                 })}
-                {candidate.answeredAt && (
-                  <p className="text-[11px] text-mirai-text-muted">
-                    回答日：{formatElectionDateJa(candidate.answeredAt)}
+              </div>
+            ) : (
+              <p className="text-xs text-mirai-text-muted">
+                公式HP・SNS：未掲載
+              </p>
+            )}
+
+            <p className="text-[11px] text-mirai-text-muted">
+              出典・確認日：{candidate.sourceNote || "確認中"}
+            </p>
+          </div>
+
+          {/* 右：経歴・タグ・AI整理・本人回答 */}
+          <div className="space-y-3 md:col-span-8">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div className="space-y-0.5">
+                <p className="text-xs font-semibold text-mirai-text-muted">
+                  主な経歴
+                </p>
+                <p className="whitespace-pre-wrap text-xs leading-relaxed text-mirai-text-secondary">
+                  {candidate.profileSummary || "確認中"}
+                </p>
+              </div>
+              {candidate.policyTags.length > 0 && (
+                <div className="flex shrink-0 flex-wrap gap-1.5 sm:max-w-xs sm:justify-end">
+                  {candidate.policyTags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-full bg-mirai-surface-tag px-2.5 py-0.5 text-xs text-mirai-text-secondary"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              {/* AIが報道・会見を整理した情報 */}
+              <div className="space-y-1.5 rounded-lg border border-mirai-border bg-mirai-surface p-3">
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-mirai-text">
+                  <Bot className="size-3.5 text-primary" aria-hidden="true" />
+                  {candidate.isAiSummarized
+                    ? "報道・会見をもとにAIで整理"
+                    : "報道・会見ベースの情報"}
+                </span>
+                <p className="whitespace-pre-wrap text-xs leading-relaxed text-mirai-text-secondary">
+                  {candidate.pressSummary || "報道・会見内容を確認中です。"}
+                </p>
+                {candidate.pressSources.length > 0 && (
+                  <ul className="space-y-1 border-t border-mirai-border pt-1.5">
+                    {candidate.pressSources.map((source, idx) => (
+                      <li key={`${source.url}-${idx}`} className="text-[11px]">
+                        <a
+                          href={source.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-primary hover:underline"
+                        >
+                          <span className="line-clamp-1">{source.title}</span>
+                          {source.date && (
+                            <span className="shrink-0 text-mirai-text-muted">
+                              （{source.date}）
+                            </span>
+                          )}
+                          <ExternalLink
+                            className="size-3 shrink-0"
+                            aria-hidden="true"
+                          />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {/* 本人・事務所の回答情報 */}
+              <div className="space-y-1.5 rounded-lg border border-oita-pink-accent bg-oita-pink-light/60 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-mirai-text">
+                    <MessageSquareQuote
+                      className="size-3.5 text-oita-pink"
+                      aria-hidden="true"
+                    />
+                    本人・事務所の回答情報
+                  </span>
+                  <Badge
+                    variant="outline"
+                    className="border-oita-pink-accent bg-card text-[11px] text-mirai-text"
+                  >
+                    {candidate.contactStatus}
+                  </Badge>
+                </div>
+
+                {hasDirectContent ? (
+                  <div className="space-y-1.5 text-xs">
+                    {candidate.directHeadline && (
+                      <p className="font-semibold text-mirai-text">
+                        注目政策：{candidate.directHeadline}
+                      </p>
+                    )}
+                    {ELECTION_CONSTANTS.directQuestionFields.map((field) => {
+                      const ans = candidate.directAnswers[field.key];
+                      if (!ans) return null;
+                      return (
+                        <div key={field.key}>
+                          <p className="font-semibold text-mirai-text-muted">
+                            {field.label}
+                          </p>
+                          <p className="mt-0.5 whitespace-pre-wrap leading-relaxed text-mirai-text-secondary">
+                            {ans}
+                          </p>
+                        </div>
+                      );
+                    })}
+                    {candidate.answeredAt && (
+                      <p className="text-[11px] text-mirai-text-muted">
+                        回答日：{formatElectionDateJa(candidate.answeredAt)}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-xs text-mirai-text-secondary">
+                    {candidate.contactStatus === "回答辞退"
+                      ? "本人・事務所へのアンケートは回答辞退となっています。"
+                      : "本人・事務所への直接取材・アンケート回答は確認中です。"}
                   </p>
                 )}
               </div>
-            ) : (
-              <p className="text-xs text-mirai-text-secondary">
-                {candidate.contactStatus === "回答辞退"
-                  ? "本人・事務所へのアンケートは回答辞退となっています。"
-                  : "本人・事務所への直接取材・アンケート回答は確認中です。"}
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* 拡張SNS・公式リンク & 出典メモ */}
-        <div className="space-y-1.5 border-t border-mirai-border pt-2.5">
-          {candidate.socialLinks.length > 0 ? (
-            <div className="flex flex-wrap gap-1.5">
-              {candidate.socialLinks.map((link, idx) => {
-                const Icon = ELECTION_SOCIAL_ICON_MAP[link.type];
-                return (
-                  <a
-                    key={`${link.type}-${link.url}-${idx}`}
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-full border border-mirai-border bg-mirai-surface px-2.5 py-1 text-[11px] font-medium text-mirai-text transition-colors hover:border-primary hover:text-primary"
-                  >
-                    <Icon className="size-3 shrink-0" aria-hidden="true" />
-                    <span>{link.label || link.type}</span>
-                    <ExternalLink
-                      className="size-2.5 shrink-0"
-                      aria-hidden="true"
-                    />
-                  </a>
-                );
-              })}
             </div>
-          ) : (
-            <p className="text-xs text-mirai-text-muted">公式HP・SNS：未掲載</p>
-          )}
-          <p className="text-[11px] text-mirai-text-muted">
-            出典・確認日：{candidate.sourceNote || "確認中"}
-          </p>
+          </div>
         </div>
       </CardContent>
     </Card>
@@ -397,10 +406,10 @@ export function ElectionDetailView({
         </section>
       )}
 
-      {/* 立候補予定者一覧 */}
+      {/* 立候補予定者一覧（横長カード） */}
       <section
         aria-labelledby="election-candidates-heading"
-        className="space-y-4"
+        className="space-y-3"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2
@@ -421,7 +430,7 @@ export function ElectionDetailView({
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2 pc:grid-cols-3">
+          <div className="space-y-4">
             {candidates.map((candidate) => (
               <CandidateCard key={candidate.id} candidate={candidate} />
             ))}
@@ -429,7 +438,7 @@ export function ElectionDetailView({
         )}
       </section>
 
-      {/* 争点別比較テーブル */}
+      {/* 争点別比較テーブル（全員均等幅） */}
       {candidates.length > 0 && (
         <section
           aria-labelledby="election-comparison-heading"
@@ -448,12 +457,12 @@ export function ElectionDetailView({
           </div>
 
           <div className="overflow-x-auto rounded-xl border border-mirai-border bg-card">
-            <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+            <table className="w-full min-w-[560px] table-fixed border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-mirai-border bg-mirai-surface">
                   <th
                     scope="col"
-                    className="w-44 p-4 font-bold text-mirai-text"
+                    className="w-36 sm:w-44 p-4 font-bold text-mirai-text"
                   >
                     テーマ
                   </th>
