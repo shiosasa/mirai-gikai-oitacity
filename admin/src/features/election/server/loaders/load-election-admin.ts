@@ -3,15 +3,33 @@ import "server-only";
 import { DEFAULT_ELECTION_SLUG } from "@mirai-gikai/shared/election/mayor-election";
 import { requireAdmin } from "@/features/auth/server/lib/auth-server";
 import {
+  fetchAllElectionSettingsAdmin,
   fetchElectionCandidatesAdmin,
   fetchElectionSettingsAdmin,
 } from "../repositories/election-repository";
 
-export async function loadElectionAdmin(slug: string = DEFAULT_ELECTION_SLUG) {
+export async function loadElectionAdmin(requestedSlug?: string) {
   await requireAdmin();
+  const allSettings = await fetchAllElectionSettingsAdmin();
+
+  if (requestedSlug === "__new__") {
+    return {
+      allSettings,
+      settings: null,
+      candidates: [],
+      isNew: true,
+    };
+  }
+
+  const targetSlug =
+    requestedSlug ||
+    allSettings.find((s) => s.slug === DEFAULT_ELECTION_SLUG)?.slug ||
+    allSettings[0]?.slug ||
+    DEFAULT_ELECTION_SLUG;
+
   const [settings, candidates] = await Promise.all([
-    fetchElectionSettingsAdmin(slug),
-    fetchElectionCandidatesAdmin(slug),
+    fetchElectionSettingsAdmin(targetSlug),
+    fetchElectionCandidatesAdmin(targetSlug),
   ]);
-  return { settings, candidates };
+  return { allSettings, settings, candidates, isNew: false };
 }

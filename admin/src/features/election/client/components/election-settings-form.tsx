@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  DEFAULT_ELECTION_SLUG,
   ELECTION_ISSUE_FIELDS,
   type ElectionSettingsRecord,
 } from "@mirai-gikai/shared/election/mayor-election";
@@ -22,16 +21,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { saveElectionSettings } from "../../server/actions/save-election-settings";
 import { settingsToFormState } from "../../shared/utils/election-validation";
 
-const FALLBACK_SETTINGS: ElectionSettingsRecord = {
+const EMPTY_NEW_SETTINGS: ElectionSettingsRecord = {
   id: "",
-  slug: DEFAULT_ELECTION_SLUG,
-  title: "2027年 大分市長選挙",
+  slug: "",
+  title: "",
   isPublished: false,
   showOnTop: false,
-  noticeDate: "2027-04-18",
-  earlyVotingStart: "2027-04-19",
-  earlyVotingEnd: "2027-04-24",
-  votingDate: "2027-04-25",
+  noticeDate: "",
+  earlyVotingStart: "",
+  earlyVotingEnd: "",
+  votingDate: "",
   policyNote: "",
   issueFields: ELECTION_ISSUE_FIELDS.map((f) => ({ ...f })),
   updatedAt: "",
@@ -45,7 +44,7 @@ export function ElectionSettingsForm({
   onSaved: (saved: ElectionSettingsRecord) => void;
 }) {
   const [form, setForm] = useState(() =>
-    settingsToFormState(initial ?? FALLBACK_SETTINGS)
+    settingsToFormState(initial ?? EMPTY_NEW_SETTINGS)
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -129,16 +128,36 @@ export function ElectionSettingsForm({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="election-title">特設ページタイトル</Label>
-            <Input
-              id="election-title"
-              value={form.title}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, title: e.target.value }))
-              }
-              required
-            />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="election-title">選挙タイトル</Label>
+              <Input
+                id="election-title"
+                value={form.title}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, title: e.target.value }))
+                }
+                placeholder="例: 2029年 大分市議会議員選挙"
+                required
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="election-slug">
+                URLスラッグ（半角英小文字・数字・ハイフン）
+              </Label>
+              <Input
+                id="election-slug"
+                value={form.slug}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, slug: e.target.value.trim() }))
+                }
+                placeholder="例: oita-city-assembly-2029"
+                pattern="^[a-z0-9-]+$"
+                disabled={Boolean(initial)}
+                required
+              />
+            </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

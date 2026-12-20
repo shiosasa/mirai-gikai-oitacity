@@ -161,7 +161,7 @@ export function ElectionPreparingView() {
         </CardHeader>
         <CardContent className="space-y-6 text-sm text-mirai-text-secondary">
           <p className="leading-relaxed">
-            大分市長選挙に関する特設ページは、掲載情報の確認および中立性・公平性の確認を行っているため、現在公開準備中です。
+            この選挙に関する特設ページは、掲載情報の確認および中立性・公平性の確認を行っているため、現在公開準備中です。
           </p>
           <Button asChild variant="outline">
             <Link href="/">
@@ -198,7 +198,8 @@ export function ElectionDetailView({
           {settings.title}
         </h1>
         <p className="text-sm leading-relaxed text-mirai-text-secondary">
-          大分市長選挙に関する日程および立候補予定者の事実情報を、ふりがな五十音順・同一規格で掲載しています。
+          {settings.title}
+          に関する日程および立候補予定者の事実情報を、ふりがな五十音順・同一規格で掲載しています。
         </p>
       </header>
 
