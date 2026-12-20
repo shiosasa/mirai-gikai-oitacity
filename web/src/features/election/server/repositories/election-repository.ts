@@ -242,7 +242,8 @@ export async function getPublicElectionTopicVoices(
           featuredAt: report.topic_voice_featured_at,
         },
       ];
-    })
+    }),
+    Number.POSITIVE_INFINITY
   );
 
   return grouped.get(electionId) ?? [];
