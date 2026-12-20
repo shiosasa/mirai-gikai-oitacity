@@ -3,11 +3,13 @@ import {
   DEFAULT_ELECTION_SLUG,
   ELECTION_CONTACT_STATUSES,
   ELECTION_ISSUE_FIELDS,
+  ELECTION_RESULTS,
   ELECTION_SOCIAL_TYPES,
   ELECTION_SOURCE_CATEGORIES,
   type ElectionCandidateRecord,
   type ElectionIssueField,
   type ElectionPressSource,
+  type ElectionResult,
   type ElectionSettingsRecord,
   type ElectionSocialLink,
   type ElectionSourceCategory,
@@ -154,6 +156,11 @@ export const electionCandidatePayloadSchema = z.object({
   officialUrl: optionalHttpUrlSchema.nullable().default(null),
   snsUrl: optionalHttpUrlSchema.nullable().default(null),
   sourceNote: z.string().trim().max(300).default(""),
+  electionResult: z.enum(ELECTION_RESULTS).default("none"),
+  voteCount: z
+    .union([z.number().int().min(0), z.null()])
+    .optional()
+    .transform((val) => (val === undefined ? null : val)),
   isPublished: z.boolean().default(false),
 });
 
@@ -195,6 +202,8 @@ export interface CandidateFormState {
   directAnswers: ElectionCandidateRecord["directAnswers"];
   answeredAt: string;
   sourceNote: string;
+  electionResult: ElectionResult;
+  voteCount: string;
   isPublished: boolean;
 }
 
@@ -228,6 +237,8 @@ export function createDefaultCandidateFormState(
     directAnswers: normalizeDirectAnswers(null),
     answeredAt: "",
     sourceNote: "",
+    electionResult: "none",
+    voteCount: "",
     isPublished: false,
   };
 }
@@ -271,6 +282,8 @@ export function candidateToFormState(
     directAnswers: { ...candidate.directAnswers },
     answeredAt: candidate.answeredAt ?? "",
     sourceNote: candidate.sourceNote,
+    electionResult: candidate.electionResult,
+    voteCount: candidate.voteCount !== null ? String(candidate.voteCount) : "",
     isPublished: candidate.isPublished,
   };
 }

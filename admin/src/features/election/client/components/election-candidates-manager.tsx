@@ -4,12 +4,16 @@ import {
   CANDIDATE_STATUSES,
   DEFAULT_ELECTION_SLUG,
   ELECTION_ISSUE_FIELDS,
+  ELECTION_RESULT_OPTIONS,
   ELECTION_SOURCE_CATEGORY_OPTIONS,
   type ElectionCandidateRecord,
   type ElectionContactStatus,
   type ElectionIssueField,
+  type ElectionResult,
   type ElectionSocialType,
   type ElectionSourceCategory,
+  formatVoteCountJa,
+  getElectionResultBadgeLabel,
   sortCandidatesByKana,
 } from "@mirai-gikai/shared/election/mayor-election";
 import {
@@ -276,6 +280,16 @@ export function ElectionCandidatesManager({
         return;
       }
 
+      const voteTrimmed = editing.voteCount.trim();
+      const parsedVoteCount = voteTrimmed === "" ? null : Number(voteTrimmed);
+      if (
+        parsedVoteCount !== null &&
+        (!Number.isInteger(parsedVoteCount) || parsedVoteCount < 0)
+      ) {
+        setError("得票数は0以上の整数で入力してください");
+        return;
+      }
+
       const cleanedSocialLinks = editing.socialLinks
         .filter((link) => link.url.trim() !== "")
         .map(({ _uid: _, ...rest }) => rest);
@@ -311,6 +325,8 @@ export function ElectionCandidatesManager({
         directAnswers: editing.directAnswers,
         answeredAt: editing.answeredAt,
         sourceNote: editing.sourceNote,
+        electionResult: editing.electionResult,
+        voteCount: parsedVoteCount,
         isPublished: editing.isPublished,
       });
 
@@ -403,6 +419,20 @@ export function ElectionCandidatesManager({
                         </Badge>
                         {candidate.isAiSummarized && (
                           <Badge variant="outline">AI要約あり</Badge>
+                        )}
+                        {getElectionResultBadgeLabel(
+                          candidate.electionResult
+                        ) && (
+                          <Badge variant="default">
+                            {getElectionResultBadgeLabel(
+                              candidate.electionResult
+                            )}
+                          </Badge>
+                        )}
+                        {formatVoteCountJa(candidate.voteCount) && (
+                          <span className="text-xs font-medium text-muted-foreground">
+                            {formatVoteCountJa(candidate.voteCount)}
+                          </span>
                         )}
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -657,6 +687,48 @@ export function ElectionCandidatesManager({
                           setEditing({ ...editing, sourceNote: e.target.value })
                         }
                         placeholder="2026年12月18日時点の報道ベース"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid gap-4 rounded-lg border bg-muted/30 p-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="cand-election-result">
+                        開票結果・当選区分（任意・落選表記なし）
+                      </Label>
+                      <Select
+                        value={editing.electionResult}
+                        onValueChange={(value) =>
+                          setEditing({
+                            ...editing,
+                            electionResult: value as ElectionResult,
+                          })
+                        }
+                      >
+                        <SelectTrigger id="cand-election-result">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ELECTION_RESULT_OPTIONS.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="cand-vote-count">得票数（任意）</Label>
+                      <Input
+                        id="cand-vote-count"
+                        type="number"
+                        min={0}
+                        step={1}
+                        value={editing.voteCount}
+                        onChange={(e) =>
+                          setEditing({ ...editing, voteCount: e.target.value })
+                        }
+                        placeholder="例: 123456（未入力なら非表示）"
                       />
                     </div>
                   </div>
