@@ -119,6 +119,21 @@ function mapCandidateRow(row: {
   };
 }
 
+export async function fetchAllElectionSettingsAdmin(): Promise<
+  ElectionSettingsRecord[]
+> {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("election_settings")
+    .select("*")
+    .order("voting_date", { ascending: false });
+
+  if (error) {
+    throw new Error(`選挙一覧の取得に失敗しました: ${error.message}`);
+  }
+  return (data ?? []).map(mapSettingsRow);
+}
+
 export async function fetchElectionSettingsAdmin(
   slug: string = DEFAULT_ELECTION_SLUG
 ): Promise<ElectionSettingsRecord | null> {

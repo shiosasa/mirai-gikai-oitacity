@@ -9,6 +9,7 @@ import {
   getPublicElectionCandidateById,
   getPublicElectionCandidates,
   getPublicElectionSettings,
+  getPublicTopBannerElections,
 } from "../repositories/election-repository";
 
 export async function loadPublicElectionPage(
@@ -60,4 +61,9 @@ export async function loadElectionTopBanner(
     return null;
   }
   return settings;
+}
+
+export async function loadElectionTopBanners() {
+  const elections = await getPublicTopBannerElections();
+  return elections.filter((item) => shouldShowElectionTopBanner(item));
 }

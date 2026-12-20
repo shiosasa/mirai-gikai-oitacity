@@ -157,6 +157,24 @@ export async function getPublicElectionSettings(
   return queryElectionSettings(slug);
 }
 
+export async function getPublicTopBannerElections(): Promise<
+  ElectionSettingsRecord[]
+> {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("election_settings")
+    .select("*")
+    .eq("is_published", true)
+    .eq("show_on_top", true)
+    .order("voting_date", { ascending: true });
+
+  if (error) {
+    console.error("Failed to fetch top banner elections:", error);
+    return [];
+  }
+  return (data ?? []).map(mapSettingsRow);
+}
+
 export async function getPublicElectionCandidates(
   slug: string = DEFAULT_ELECTION_SLUG
 ) {
