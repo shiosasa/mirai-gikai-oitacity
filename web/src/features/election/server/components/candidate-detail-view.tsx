@@ -4,6 +4,8 @@ import {
   type ElectionCandidateRecord,
   type ElectionSettingsRecord,
   formatElectionDateJa,
+  formatVoteCountJa,
+  getElectionResultBadgeLabel,
   getElectionSourceSummaryLabel,
 } from "@mirai-gikai/shared/election/mayor-election";
 import {
@@ -31,6 +33,9 @@ export function CandidateDetailView({
   settings: ElectionSettingsRecord;
   candidate: ElectionCandidateRecord;
 }) {
+  const resultLabel = getElectionResultBadgeLabel(candidate.electionResult);
+  const voteCountLabel = formatVoteCountJa(candidate.voteCount);
+
   const hasDirectContent =
     candidate.directHeadline.trim() !== "" ||
     ELECTION_CONSTANTS.directQuestionFields.some(
@@ -64,6 +69,11 @@ export function CandidateDetailView({
                 />
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-1.5">
+                    {resultLabel && (
+                      <span className="inline-flex items-center rounded-full border border-oita-pink-accent bg-oita-pink-light px-2.5 py-0.5 text-xs font-bold text-oita-pink">
+                        {resultLabel}
+                      </span>
+                    )}
                     <Badge variant="outline" className="border-mirai-border">
                       {candidate.status}
                     </Badge>
@@ -85,6 +95,11 @@ export function CandidateDetailView({
                   <p className="text-sm text-mirai-text-secondary">
                     {candidate.partySupport || "未発表"}
                   </p>
+                  {voteCountLabel && (
+                    <p className="text-sm font-semibold text-mirai-text">
+                      得票数：{voteCountLabel}
+                    </p>
+                  )}
                 </div>
               </div>
 

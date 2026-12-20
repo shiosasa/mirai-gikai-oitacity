@@ -3,10 +3,15 @@ import {
   createEmptyDirectAnswers,
   createEmptyIssueAnswers,
   formatElectionDateJa,
+  formatVoteCountJa,
+  getCandidateTermByNoticeDate,
+  getElectionResultBadgeLabel,
   getElectionSourceSummaryLabel,
+  hasAnyElectionResult,
   isElectionPubliclyVisible,
   mergeCandidateSocialLinks,
   normalizeDirectAnswers,
+  normalizeElectionResult,
   normalizeIssueAnswers,
   normalizeIssueFields,
   normalizePolicyTags,
@@ -206,5 +211,46 @@ describe("選挙公報区分と動的争点テーマ", () => {
       { key: "childcare_education", label: "子育て・教育" },
       { key: "disaster", label: "防災・減災" },
     ]);
+  });
+});
+
+describe("告示日切替・当選当確・得票数", () => {
+  it("告示日前は立候補予定者、告示日以降は立候補者を返す", () => {
+    expect(getCandidateTermByNoticeDate("2027-04-18", "2027-04-17")).toBe(
+      "立候補予定者"
+    );
+    expect(getCandidateTermByNoticeDate("2027-04-18", "2027-04-18")).toBe(
+      "立候補者"
+    );
+    expect(getCandidateTermByNoticeDate("2027-04-18", "2027-04-26")).toBe(
+      "立候補者"
+    );
+    expect(getCandidateTermByNoticeDate("invalid", "2027-04-26")).toBe(
+      "立候補予定者"
+    );
+  });
+
+  it("選挙結果ラベル・任意得票数を整形し、落選表記を含まない", () => {
+    expect(normalizeElectionResult("projected")).toBe("projected");
+    expect(normalizeElectionResult("elected")).toBe("elected");
+    expect(normalizeElectionResult("uncontested")).toBe("uncontested");
+    expect(normalizeElectionResult("invalid")).toBe("none");
+
+    expect(getElectionResultBadgeLabel("none")).toBeNull();
+    expect(getElectionResultBadgeLabel("projected")).toBe("当確");
+    expect(getElectionResultBadgeLabel("elected")).toBe("当選");
+    expect(getElectionResultBadgeLabel("uncontested")).toBe("無投票当選");
+
+    expect(formatVoteCountJa(null)).toBeNull();
+    expect(formatVoteCountJa(-1)).toBeNull();
+    expect(formatVoteCountJa(123456)).toBe("123,456票");
+
+    expect(hasAnyElectionResult([{ electionResult: "none" }])).toBe(false);
+    expect(
+      hasAnyElectionResult([
+        { electionResult: "none" },
+        { electionResult: "elected" },
+      ])
+    ).toBe(true);
   });
 });

@@ -4,7 +4,11 @@ import {
   type ElectionCandidateRecord,
   type ElectionSettingsRecord,
   formatElectionDateJa,
+  formatVoteCountJa,
+  getCandidateTermByNoticeDate,
+  getElectionResultBadgeLabel,
   getElectionSourceSummaryLabel,
+  hasAnyElectionResult,
 } from "@mirai-gikai/shared/election/mayor-election";
 import {
   ArrowLeft,
@@ -38,6 +42,9 @@ function CandidateCompactCard({
   candidate: ElectionCandidateRecord;
   electionSlug: string;
 }) {
+  const resultLabel = getElectionResultBadgeLabel(candidate.electionResult);
+  const voteCountLabel = formatVoteCountJa(candidate.voteCount);
+
   return (
     <Card className="flex h-full flex-col border-mirai-border bg-card shadow-none">
       <CardHeader className="items-center pb-3 text-center">
@@ -48,6 +55,11 @@ function CandidateCompactCard({
         />
         <div className="mt-3 w-full space-y-1">
           <div className="flex flex-wrap items-center justify-center gap-1.5">
+            {resultLabel && (
+              <span className="inline-flex items-center rounded-full border border-oita-pink-accent bg-oita-pink-light px-2.5 py-0.5 text-xs font-bold text-oita-pink">
+                {resultLabel}
+              </span>
+            )}
             <Badge variant="outline" className="border-mirai-border">
               {candidate.status}
             </Badge>
@@ -67,6 +79,11 @@ function CandidateCompactCard({
           <p className="text-xs text-mirai-text-secondary">
             {candidate.partySupport || "未発表"}
           </p>
+          {voteCountLabel && (
+            <p className="text-xs font-semibold text-mirai-text">
+              得票数：{voteCountLabel}
+            </p>
+          )}
         </div>
       </CardHeader>
 
@@ -182,14 +199,24 @@ export function ElectionDetailView({
   settings: ElectionSettingsRecord;
   candidates: ElectionCandidateRecord[];
 }) {
+  const candidateTerm = getCandidateTermByNoticeDate(settings.noticeDate);
+  const hasResults = hasAnyElectionResult(candidates);
+
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
       {/* ヘッダー */}
       <header className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center rounded-full border border-oita-pink-accent bg-oita-pink-light px-3 py-1 text-xs font-bold text-oita-pink">
-            特設ページ
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center rounded-full border border-oita-pink-accent bg-oita-pink-light px-3 py-1 text-xs font-bold text-oita-pink">
+              特設ページ
+            </span>
+            {hasResults && (
+              <span className="inline-flex items-center rounded-full border border-mirai-border bg-card px-3 py-1 text-xs font-bold text-mirai-text">
+                開票結果・当選情報掲載中
+              </span>
+            )}
+          </div>
           <span className="text-xs text-mirai-text-muted">
             最終更新日：{formatUpdatedAtJa(settings.updatedAt)}
           </span>
@@ -199,7 +226,8 @@ export function ElectionDetailView({
         </h1>
         <p className="text-sm leading-relaxed text-mirai-text-secondary">
           {settings.title}
-          に関する日程および立候補予定者の事実情報を、ふりがな五十音順・同一規格で掲載しています。
+          に関する日程および{candidateTerm}
+          の事実情報を、ふりがな五十音順・同一規格で掲載しています。
         </p>
       </header>
 
@@ -299,7 +327,7 @@ export function ElectionDetailView({
             id="election-candidates-heading"
             className="text-xl font-bold text-mirai-text"
           >
-            立候補予定者一覧
+            {candidateTerm}一覧
           </h2>
           <p className="text-xs text-mirai-text-muted">
             掲載順：ふりがな五十音順（全{candidates.length}名）
@@ -309,7 +337,7 @@ export function ElectionDetailView({
         {candidates.length === 0 ? (
           <Card className="border-mirai-border bg-card shadow-none">
             <CardContent className="py-10 text-center text-sm text-mirai-text-muted">
-              現在公開中の立候補予定者情報はありません。
+              現在公開中の{candidateTerm}情報はありません。
             </CardContent>
           </Card>
         ) : (

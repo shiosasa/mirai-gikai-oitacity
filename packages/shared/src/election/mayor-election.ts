@@ -55,6 +55,24 @@ export const ELECTION_CONTACT_STATUSES = [
 ] as const;
 export type ElectionContactStatus = (typeof ELECTION_CONTACT_STATUSES)[number];
 
+export const ELECTION_RESULTS = [
+  "none",
+  "projected",
+  "elected",
+  "uncontested",
+] as const;
+export type ElectionResult = (typeof ELECTION_RESULTS)[number];
+
+export const ELECTION_RESULT_OPTIONS: readonly {
+  value: ElectionResult;
+  label: string;
+}[] = [
+  { value: "none", label: "設定なし（開票前・結果非表示）" },
+  { value: "projected", label: "当確" },
+  { value: "elected", label: "当選" },
+  { value: "uncontested", label: "無投票当選" },
+] as const;
+
 export interface ElectionIssueField {
   key: string;
   label: string;
@@ -123,6 +141,8 @@ export interface ElectionCandidateRecord {
   officialUrl: string | null;
   snsUrl: string | null;
   sourceNote: string;
+  electionResult: ElectionResult;
+  voteCount: number | null;
   isPublished: boolean;
   updatedAt: string;
 }
@@ -404,4 +424,84 @@ export function shouldShowElectionTopBanner(
     | undefined
 ): boolean {
   return Boolean(settings?.isPublished && settings?.showOnTop);
+}
+
+/**
+ * 選挙結果区分を安全に正規化する。
+ */
+export function normalizeElectionResult(value: unknown): ElectionResult {
+  if (
+    value === "projected" ||
+    value === "elected" ||
+    value === "uncontested" ||
+    value === "none"
+  ) {
+    return value;
+  }
+  return "none";
+}
+
+/**
+ * 公開画面に表示する当選・当確バッジ文言を返す（未確定時は null）。
+ */
+export function getElectionResultBadgeLabel(
+  result: ElectionResult
+): string | null {
+  switch (result) {
+    case "projected":
+      return "当確";
+    case "elected":
+      return "当選";
+    case "uncontested":
+      return "無投票当選";
+    default:
+      return null;
+  }
+}
+
+/**
+ * 得票数を「123,456票」形式に整形する（未設定時は null）。
+ */
+export function formatVoteCountJa(
+  voteCount: number | null | undefined
+): string | null {
+  if (
+    typeof voteCount !== "number" ||
+    !Number.isFinite(voteCount) ||
+    voteCount < 0
+  ) {
+    return null;
+  }
+  return `${Math.trunc(voteCount).toLocaleString("ja-JP")}票`;
+}
+
+/**
+ * いずれかの候補者に当選・当確結果が設定されているか判定する。
+ */
+export function hasAnyElectionResult(
+  candidates: readonly Pick<ElectionCandidateRecord, "electionResult">[]
+): boolean {
+  return candidates.some((c) => c.electionResult !== "none");
+}
+
+/**
+ * JST（Asia/Tokyo）の YYYY-MM-DD 文字列を返す。
+ */
+export function getTodayJstDateString(now: Date = new Date()): string {
+  const jstMs = now.getTime() + 9 * 60 * 60 * 1000;
+  return new Date(jstMs).toISOString().slice(0, 10);
+}
+
+/**
+ * 告示日（noticeDate）を基準に「立候補予定者」または「立候補者」を返す。
+ */
+export function getCandidateTermByNoticeDate(
+  noticeDate: string,
+  todayJst: string = getTodayJstDateString()
+): "立候補者" | "立候補予定者" {
+  const normalized = noticeDate.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(normalized)) {
+    return "立候補予定者";
+  }
+  return todayJst >= normalized ? "立候補者" : "立候補予定者";
 }

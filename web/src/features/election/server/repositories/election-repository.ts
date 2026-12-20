@@ -8,6 +8,7 @@ import {
   type ElectionSettingsRecord,
   mergeCandidateSocialLinks,
   normalizeDirectAnswers,
+  normalizeElectionResult,
   normalizeIssueAnswers,
   normalizeIssueFields,
   normalizePressSources,
@@ -76,6 +77,8 @@ function mapCandidateRow(row: {
   official_url: string | null;
   sns_url: string | null;
   source_note: string;
+  election_result: string;
+  vote_count: number | null;
   is_published: boolean;
   updated_at: string;
 }): ElectionCandidateRecord {
@@ -111,6 +114,8 @@ function mapCandidateRow(row: {
     officialUrl: sanitizeHttpUrl(row.official_url),
     snsUrl: sanitizeHttpUrl(row.sns_url),
     sourceNote: row.source_note,
+    electionResult: normalizeElectionResult(row.election_result),
+    voteCount: row.vote_count ?? null,
     isPublished: row.is_published,
     updatedAt: row.updated_at,
   };
