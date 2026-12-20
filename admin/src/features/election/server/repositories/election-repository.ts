@@ -482,3 +482,90 @@ export async function upsertElectionInterviewStatus({
     isPublic: created.status === "public",
   };
 }
+
+export interface ElectionInterviewReportAdminItem {
+  sessionId: string;
+  nickname: string | null;
+  startedAt: string;
+  completedAt: string | null;
+  reportId: string | null;
+  summary: string | null;
+  stance: string | null;
+  isPublicByUser: boolean;
+  isPublicByAdmin: boolean;
+  isFeaturedVoice: boolean;
+  messages: Array<{ id: string; role: string; content: string }>;
+}
+
+export async function fetchElectionInterviewReportsAdmin(
+  electionId: string
+): Promise<ElectionInterviewReportAdminItem[]> {
+  const supabase = createAdminClient();
+  const { data: sessions, error } = await supabase
+    .from("interview_sessions")
+    .select(
+      "id, nickname, started_at, completed_at, interview_configs!inner(election_id), interview_report(id, summary, stance, is_public_by_user, is_public_by_admin, topic_voice_featured_at), interview_messages(id, role, content, created_at)"
+    )
+    .eq("interview_configs.election_id", electionId)
+    .is("archived_at", null)
+    .order("started_at", { ascending: false });
+
+  if (error) {
+    throw new Error(`選挙レポートの取得に失敗しました: ${error.message}`);
+  }
+
+  return (sessions ?? []).map((s) => {
+    const report = Array.isArray(s.interview_report)
+      ? s.interview_report[0]
+      : s.interview_report;
+    const msgs = Array.isArray(s.interview_messages)
+      ? [...s.interview_messages].sort((a, b) =>
+          a.created_at.localeCompare(b.created_at)
+        )
+      : [];
+
+    return {
+      sessionId: s.id,
+      nickname: s.nickname,
+      startedAt: s.started_at,
+      completedAt: s.completed_at,
+      reportId: report?.id ?? null,
+      summary: report?.summary ?? null,
+      stance: report?.stance ?? null,
+      isPublicByUser: Boolean(report?.is_public_by_user),
+      isPublicByAdmin: Boolean(report?.is_public_by_admin),
+      isFeaturedVoice: Boolean(report?.topic_voice_featured_at),
+      messages: msgs.map((m) => ({
+        id: m.id,
+        role: m.role,
+        content: m.content,
+      })),
+    };
+  });
+}
+
+export async function updateElectionInterviewReportStatus({
+  reportId,
+  isPublicByAdmin,
+  isFeaturedVoice,
+}: {
+  reportId: string;
+  isPublicByAdmin: boolean;
+  isFeaturedVoice: boolean;
+}): Promise<void> {
+  const supabase = createAdminClient();
+  const { error } = await supabase
+    .from("interview_report")
+    .update({
+      is_public_by_admin: isPublicByAdmin,
+      topic_voice_featured_at: isFeaturedVoice
+        ? new Date().toISOString()
+        : null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", reportId);
+
+  if (error) {
+    throw new Error(`レポート公開状態の更新に失敗しました: ${error.message}`);
+  }
+}
