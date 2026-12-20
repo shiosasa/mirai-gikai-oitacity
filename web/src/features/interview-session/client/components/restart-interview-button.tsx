@@ -9,13 +9,15 @@ import { archiveInterviewSession } from "../../server/actions/archive-interview-
 
 interface RestartInterviewButtonProps {
   sessionId: string;
-  billId: string;
+  billId?: string;
+  chatHref?: string;
   previewToken?: string;
 }
 
 export function RestartInterviewButton({
   sessionId,
-  billId,
+  billId = "",
+  chatHref,
   previewToken,
 }: RestartInterviewButtonProps) {
   const router = useRouter();
@@ -33,7 +35,7 @@ export function RestartInterviewButton({
       if (result.success) {
         // アーカイブ成功後、チャットページに遷移（新しいセッションが作成される）
         // 遷移完了までローディングを維持するため、成功時は setIsLoading(false) を呼ばない
-        const chatLink = getInterviewChatLink(billId, previewToken);
+        const chatLink = chatHref ?? getInterviewChatLink(billId, previewToken);
         router.push(chatLink);
       } else {
         console.error("Failed to archive session:", result.error);

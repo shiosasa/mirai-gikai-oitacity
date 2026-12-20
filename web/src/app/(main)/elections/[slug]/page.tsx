@@ -36,7 +36,7 @@ export default async function ElectionPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const { settings, isVisible, candidates } =
+  const { settings, isVisible, candidates, hasInterview, voices } =
     await loadPublicElectionPage(slug);
 
   if (!settings) {
@@ -47,5 +47,12 @@ export default async function ElectionPage({
     return <ElectionPreparingView />;
   }
 
-  return <ElectionDetailView settings={settings} candidates={candidates} />;
+  return (
+    <ElectionDetailView
+      settings={settings}
+      candidates={candidates}
+      hasInterview={hasInterview}
+      voices={voices}
+    />
+  );
 }

@@ -18,6 +18,8 @@ import {
   sortCandidatesByKana,
 } from "@mirai-gikai/shared/election/mayor-election";
 import { createAdminClient } from "@mirai-gikai/supabase";
+import type { TopicVoice } from "@/features/bills/shared/types";
+import { groupTopicVoicesByBillId } from "@/features/bills/shared/utils/group-topic-voices";
 
 function mapSettingsRow(row: {
   id: string;
@@ -204,4 +206,44 @@ export async function getPublicElectionCandidateById(
     return null;
   }
   return data ? mapCandidateRow(data) : null;
+}
+
+export async function getPublicElectionTopicVoices(
+  electionId: string
+): Promise<TopicVoice[]> {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("interview_report")
+    .select(
+      "id, stance, role, role_title, municipality_connection, summary, topic_voice_featured_at, interview_sessions!inner(interview_configs!inner(election_id))"
+    )
+    .eq("interview_sessions.interview_configs.election_id", electionId)
+    .not("topic_voice_featured_at", "is", null)
+    .eq("is_public_by_admin", true)
+    .eq("is_public_by_user", true);
+
+  if (error) {
+    console.warn("Skipping election topic voices:", error.message);
+    return [];
+  }
+
+  const grouped = groupTopicVoicesByBillId(
+    (data ?? []).flatMap((report) => {
+      if (!report.topic_voice_featured_at) return [];
+      return [
+        {
+          id: report.id,
+          billId: electionId,
+          stance: report.stance,
+          role: report.role,
+          roleTitle: report.role_title,
+          municipalityConnection: report.municipality_connection,
+          summary: report.summary,
+          featuredAt: report.topic_voice_featured_at,
+        },
+      ];
+    })
+  );
+
+  return grouped.get(electionId) ?? [];
 }

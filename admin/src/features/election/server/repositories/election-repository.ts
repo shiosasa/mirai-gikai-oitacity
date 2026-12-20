@@ -325,3 +325,160 @@ export async function deleteElectionCandidateById(id: string): Promise<void> {
     throw new Error(`立候補予定者の削除に失敗しました: ${error.message}`);
   }
 }
+
+export interface ElectionInterviewConfigSummary {
+  id: string;
+  name: string;
+  isPublic: boolean;
+}
+
+export async function fetchElectionInterviewConfigAdmin(
+  electionId: string
+): Promise<ElectionInterviewConfigSummary | null> {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("interview_configs")
+    .select("id, name, status")
+    .eq("election_id", electionId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`AIインタビュー設定の取得に失敗しました: ${error.message}`);
+  }
+  if (!data) return null;
+  return {
+    id: data.id,
+    name: data.name,
+    isPublic: data.status === "public",
+  };
+}
+
+export async function upsertElectionInterviewStatus({
+  electionId,
+  electionTitle,
+  isPublic,
+}: {
+  electionId: string;
+  electionTitle: string;
+  isPublic: boolean;
+}): Promise<ElectionInterviewConfigSummary> {
+  const supabase = createAdminClient();
+  const nextStatus = isPublic ? "public" : "closed";
+  const existing = await fetchElectionInterviewConfigAdmin(electionId);
+
+  if (existing) {
+    const { data, error } = await supabase
+      .from("interview_configs")
+      .update({
+        status: nextStatus,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", existing.id)
+      .select("id, name, status")
+      .single();
+
+    if (error || !data) {
+      throw new Error(
+        `AIインタビュー公開状態の更新に失敗しました: ${error?.message ?? ""}`
+      );
+    }
+    return {
+      id: data.id,
+      name: data.name,
+      isPublic: data.status === "public",
+    };
+  }
+
+  const { data: created, error: createError } = await supabase
+    .from("interview_configs")
+    .insert({
+      election_id: electionId,
+      bill_id: null,
+      name: `${electionTitle} 市民の声インタビュー`,
+      status: nextStatus,
+      mode: "loop",
+      estimated_duration: 3,
+      themes: [
+        "有権者の立場・投票意向",
+        "投票に行く・行かない理由",
+        "これからの大分市に期待すること",
+      ],
+      knowledge_source:
+        "【選挙AIインタビュー中立性ルール】特定の候補者や政党を推奨・批判・評価しない。有権者でない方の意見や、投票に行かない予定の方の理由も否定せずフラットに聴き取る。",
+    })
+    .select("id, name, status")
+    .single();
+
+  if (createError || !created) {
+    throw new Error(
+      `AIインタビュー設定の作成に失敗しました: ${createError?.message ?? ""}`
+    );
+  }
+
+  await supabase.from("interview_questions").insert([
+    {
+      interview_config_id: created.id,
+      question_order: 1,
+      question:
+        "まずお聞きします。今回の選挙の有権者（大分市にお住まいの18歳以上）ですか？",
+      follow_up_guide:
+        "有権者であってもなくても歓迎する一言を添えて、次の質問へ自然につなげる。",
+      quick_replies: [
+        "はい（大分市の有権者）",
+        "市外在住（通勤・通学など）",
+        "18歳未満",
+        "答えたくない",
+      ],
+    },
+    {
+      interview_config_id: created.id,
+      question_order: 2,
+      question:
+        "今回の選挙に投票へ行く予定はありますか？（期日前投票・当日・迷っている・行かない予定など。有権者でない方は「対象外」を選んでください）",
+      follow_up_guide:
+        "行く予定の方には期日前／当日を選んだ理由を、行かない予定・迷っている方には「なぜ行きにくい・行かないと感じるか」を否定せずフラットに1回だけ深掘りする。有権者でない方は深掘りせず次の質問へ進む。",
+      quick_replies: [
+        "期日前投票に行く予定",
+        "投票日当日に行く予定",
+        "まだ迷っている",
+        "行かない予定",
+        "有権者ではない（対象外）",
+      ],
+    },
+    {
+      interview_config_id: created.id,
+      question_order: 3,
+      question:
+        "有権者かどうかに関わらずお聞きします。これからの大分市がどんな街になってほしいですか？特に力を入れてほしい分野や日々の暮らしで感じていることを教えてください。",
+      follow_up_guide:
+        "回答されたテーマについて、具体的にどんな暮らしや街の変化を望んでいるかを1回だけ丁寧に深掘りする。",
+      quick_replies: [
+        "子育て・教育",
+        "経済・雇用・物価対策",
+        "交通・まちづくり",
+        "医療・福祉",
+        "行財政・DX",
+      ],
+    },
+    {
+      interview_config_id: created.id,
+      question_order: 4,
+      question:
+        "最後に、候補者や政策を見るときに重視したいポイントや、これからの大分市・議会に届けたい声があれば自由に教えてください。",
+      follow_up_guide:
+        "回答を受け止めて感謝を伝え、特定の候補者・政党の評価はせず中立にまとめて終了・要約ステージへ進む。",
+      quick_replies: [
+        "政策・公約の中身",
+        "実績・経歴",
+        "人柄・発信姿勢",
+        "特にない・これから考える",
+      ],
+    },
+  ]);
+
+  return {
+    id: created.id,
+    name: created.name,
+    isPublic: created.status === "public",
+  };
+}

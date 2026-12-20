@@ -57,6 +57,22 @@ export function getInterviewReportCompleteLink(reportId: string): string {
   return `/report/${reportId}/complete`;
 }
 
+export function getElectionDetailLink(slug: string): string {
+  return `/elections/${slug}`;
+}
+
+export function getElectionInterviewLPLink(slug: string): string {
+  return `/elections/${slug}/interview`;
+}
+
+export function getElectionInterviewDisclosureLink(slug: string): string {
+  return `/elections/${slug}/interview/disclosure`;
+}
+
+export function getElectionInterviewChatLink(slug: string): string {
+  return `/elections/${slug}/interview/chat`;
+}
+
 /**
  * 公開レポートページへのリンクを取得
  */
