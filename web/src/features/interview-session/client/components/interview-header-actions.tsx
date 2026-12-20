@@ -2,7 +2,10 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { getInterviewLPLink } from "@/features/interview-config/shared/utils/interview-links";
+import {
+  getElectionInterviewLPLink,
+  getInterviewLPLink,
+} from "@/features/interview-config/shared/utils/interview-links";
 import { extractBillIdFromPath } from "@/lib/page-layout-utils";
 
 export function InterviewHeaderActions() {
@@ -11,6 +14,12 @@ export function InterviewHeaderActions() {
   const router = useRouter();
 
   const handleSaveAndExit = () => {
+    const electionMatch = /^\/elections\/([^/]+)\/interview/.exec(pathname);
+    if (electionMatch?.[1]) {
+      router.push(getElectionInterviewLPLink(electionMatch[1]));
+      return;
+    }
+
     const isPreview = pathname.startsWith("/preview");
     const billId = extractBillIdFromPath(pathname);
     const previewToken = isPreview

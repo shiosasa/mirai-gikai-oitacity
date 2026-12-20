@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { getInterviewLPLink } from "@/features/interview-config/shared/utils/interview-links";
 
 interface InterviewSessionErrorViewProps {
-  billId: string;
+  billId?: string;
+  backHref?: string;
   previewToken?: string;
   message?: string;
 }
@@ -15,11 +16,12 @@ interface InterviewSessionErrorViewProps {
  * インタビューセッションの初期化に失敗した際の表示
  */
 export function InterviewSessionErrorView({
-  billId,
+  billId = "",
+  backHref,
   previewToken,
   message = "インタビューの開始または再開中に問題が発生しました。一度インタビューのトップ画面に戻ってから、再度お試しください。",
 }: InterviewSessionErrorViewProps) {
-  const lpLink = getInterviewLPLink(billId, previewToken);
+  const lpLink = backHref ?? getInterviewLPLink(billId, previewToken);
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] gap-6 px-4">

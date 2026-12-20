@@ -5,23 +5,25 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { RestartInterviewButton } from "@/features/interview-session/client/components/restart-interview-button";
-import type { LatestInterviewSession } from "@/features/interview-session/server/loaders/get-latest-interview-session";
 import {
   getInterviewChatLink,
   getInterviewReportCompleteLink,
 } from "@/features/interview-config/shared/utils/interview-links";
+import { RestartInterviewButton } from "@/features/interview-session/client/components/restart-interview-button";
+import type { LatestInterviewSession } from "@/features/interview-session/server/loaders/get-latest-interview-session";
 import { InterviewConsentModal } from "./interview-consent-modal";
 
 interface InterviewActionButtonsProps {
-  billId: string;
+  billId?: string;
+  chatHref?: string;
   interviewConfigId: string;
   sessionInfo: LatestInterviewSession | null;
   previewToken?: string;
 }
 
 export function InterviewActionButtons({
-  billId,
+  billId = "",
+  chatHref,
   interviewConfigId,
   sessionInfo,
   previewToken,
@@ -44,6 +46,7 @@ export function InterviewActionButtons({
         <RestartInterviewButton
           sessionId={sessionInfo.id}
           billId={billId}
+          chatHref={chatHref}
           previewToken={previewToken}
         />
       </>
@@ -52,7 +55,7 @@ export function InterviewActionButtons({
 
   // 進行中の場合は直接遷移
   if (isActive) {
-    const chatLink = getInterviewChatLink(billId, previewToken);
+    const chatLink = chatHref ?? getInterviewChatLink(billId, previewToken);
 
     return (
       <>
@@ -72,6 +75,7 @@ export function InterviewActionButtons({
         <RestartInterviewButton
           sessionId={sessionInfo.id}
           billId={billId}
+          chatHref={chatHref}
           previewToken={previewToken}
         />
       </>
@@ -100,6 +104,7 @@ export function InterviewActionButtons({
         open={showConsentModal}
         onOpenChange={setShowConsentModal}
         billId={billId}
+        chatHref={chatHref}
         interviewConfigId={interviewConfigId}
         previewToken={previewToken}
       />

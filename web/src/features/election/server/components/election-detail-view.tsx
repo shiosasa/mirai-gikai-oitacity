@@ -28,6 +28,9 @@ import { Container } from "@/components/layouts/container";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { TopicVoicesSection } from "@/features/bills/client/components/articles/topic-voices-section";
+import type { TopicVoice } from "@/features/bills/shared/types";
+import { getElectionInterviewLPLink } from "@/features/interview-config/shared/utils/interview-links";
 import { ELECTION_CONSTANTS } from "@/lib/electionConstants";
 import {
   CandidateAvatar,
@@ -195,9 +198,13 @@ export function ElectionPreparingView() {
 export function ElectionDetailView({
   settings,
   candidates,
+  hasInterview = false,
+  voices = [],
 }: {
   settings: ElectionSettingsRecord;
   candidates: ElectionCandidateRecord[];
+  hasInterview?: boolean;
+  voices?: TopicVoice[];
 }) {
   const candidateTerm = getCandidateTermByNoticeDate(settings.noticeDate);
   const hasResults = hasAnyElectionResult(candidates);
@@ -551,6 +558,52 @@ export function ElectionDetailView({
               </div>
             ))}
           </div>
+        </section>
+      )}
+
+      {/* 匿名AIインタビュー・みんなの生の声 */}
+      {(hasInterview || voices.length > 0) && (
+        <section
+          aria-labelledby="election-interview-heading"
+          className="space-y-4"
+        >
+          {hasInterview && (
+            <Card className="border-oita-pink-accent bg-oita-pink-light shadow-none">
+              <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Bot
+                      className="size-5 shrink-0 text-oita-pink"
+                      aria-hidden="true"
+                    />
+                    <h2
+                      id="election-interview-heading"
+                      className="text-base font-bold text-mirai-text sm:text-lg"
+                    >
+                      匿名AIインタビュー：選挙や市政への声を聞かせてください
+                    </h2>
+                  </div>
+                  <p className="text-xs leading-relaxed text-mirai-text-secondary sm:text-sm">
+                    投票に行く予定の方・行かない方、有権者以外の方も歓迎です。これからの大分市にどんな街になってほしいか、大分弁のAIが中立にお聞きします（回答は匿名で「みんなの生の声」に掲載されます）。
+                  </p>
+                </div>
+                <Button asChild className="shrink-0">
+                  <Link href={getElectionInterviewLPLink(settings.slug)}>
+                    AIインタビューに答える
+                    <ArrowRight className="ml-1.5 size-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
+          {voices.length > 0 && (
+            <Card className="border-mirai-border bg-card shadow-none">
+              <CardContent className="pb-6 pt-2">
+                <TopicVoicesSection articleId={settings.id} voices={voices} />
+              </CardContent>
+            </Card>
+          )}
         </section>
       )}
 

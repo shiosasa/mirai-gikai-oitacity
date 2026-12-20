@@ -5,6 +5,7 @@ import { requireAdmin } from "@/features/auth/server/lib/auth-server";
 import {
   fetchAllElectionSettingsAdmin,
   fetchElectionCandidatesAdmin,
+  fetchElectionInterviewConfigAdmin,
   fetchElectionSettingsAdmin,
 } from "../repositories/election-repository";
 
@@ -17,6 +18,7 @@ export async function loadElectionAdmin(requestedSlug?: string) {
       allSettings,
       settings: null,
       candidates: [],
+      interviewConfig: null,
       isNew: true,
     };
   }
@@ -31,5 +33,9 @@ export async function loadElectionAdmin(requestedSlug?: string) {
     fetchElectionSettingsAdmin(targetSlug),
     fetchElectionCandidatesAdmin(targetSlug),
   ]);
-  return { allSettings, settings, candidates, isNew: false };
+  const interviewConfig = settings
+    ? await fetchElectionInterviewConfigAdmin(settings.id)
+    : null;
+
+  return { allSettings, settings, candidates, interviewConfig, isNew: false };
 }

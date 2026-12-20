@@ -7,7 +7,12 @@ import {
   streamText,
 } from "ai";
 import { getBillByIdAdmin } from "@/features/bills/server/loaders/get-bill-by-id-admin";
-import { getInterviewConfigAdmin } from "@/features/interview-config/server/loaders/get-interview-config-admin";
+import type { BillWithContent } from "@/features/bills/shared/types";
+import type { InterviewConfig } from "@/features/interview-config/server/loaders/get-interview-config-admin";
+import {
+  getInterviewConfigAdmin,
+  getInterviewConfigByIdAdmin,
+} from "@/features/interview-config/server/loaders/get-interview-config-admin";
 import { getInterviewQuestions } from "@/features/interview-config/server/loaders/get-interview-questions";
 import { createInterviewSession } from "@/features/interview-session/server/actions/create-interview-session";
 import { getInterviewMessages } from "@/features/interview-session/server/loaders/get-interview-messages";
@@ -16,8 +21,6 @@ import {
   interviewChatTextSchema,
   interviewChatWithReportSchema,
 } from "@/features/interview-session/shared/schemas";
-import type { BillWithContent } from "@/features/bills/shared/types";
-import type { InterviewConfig } from "@/features/interview-config/server/loaders/get-interview-config-admin";
 import type {
   InterviewChatRequestParams,
   InterviewMessage,
@@ -65,6 +68,7 @@ export type InterviewChatDeps = {
 export async function handleInterviewChatRequest({
   messages,
   billId,
+  interviewConfigId,
   currentStage,
   isRetry = false,
   deps,
@@ -77,8 +81,12 @@ export async function handleInterviewChatRequest({
     deps?.getInterviewConfig ?? getInterviewConfigAdmin;
   const getBillFn = deps?.getBill ?? getBillByIdAdmin;
   const [interviewConfig, bill] = await Promise.all([
-    getInterviewConfigFn(billId),
-    getBillFn(billId),
+    billId
+      ? getInterviewConfigFn(billId)
+      : interviewConfigId
+        ? getInterviewConfigByIdAdmin(interviewConfigId)
+        : Promise.resolve(null),
+    billId ? getBillFn(billId) : Promise.resolve(null),
   ]);
 
   if (!interviewConfig) {
@@ -177,7 +185,7 @@ export async function handleInterviewChatRequest({
     configChatModel: interviewConfig.chat_model,
     telemetry: {
       sessionId: session.id,
-      billId,
+      billId: billId ?? "",
       traceId,
       stage: currentStage,
     },

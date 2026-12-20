@@ -11,11 +11,13 @@ export async function POST(req: Request) {
   const {
     messages,
     billId,
+    interviewConfigId,
     currentStage,
     isRetry,
   }: {
     messages: Array<{ role: string; content: string }>;
-    billId: string;
+    billId?: string;
+    interviewConfigId?: string;
     currentStage: "chat" | "summary" | "summary_complete";
     isRetry?: boolean;
   } = body;
@@ -34,10 +36,10 @@ export async function POST(req: Request) {
     );
   }
 
-  if (!billId) {
+  if (!billId && !interviewConfigId) {
     return new Response(
       JSON.stringify({
-        error: "billId is required",
+        error: "billId or interviewConfigId is required",
       }),
       { status: 400, headers: { "Content-Type": "application/json" } }
     );
@@ -47,6 +49,7 @@ export async function POST(req: Request) {
     return await handleInterviewChatRequest({
       messages,
       billId,
+      interviewConfigId,
       currentStage,
       isRetry,
     });

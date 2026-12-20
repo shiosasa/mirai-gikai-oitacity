@@ -5,7 +5,7 @@ import { ElectionAdminClient } from "../../client/components/election-admin-clie
 import { loadElectionAdmin } from "../loaders/load-election-admin";
 
 export async function ElectionAdminView({ slug }: { slug?: string }) {
-  const { allSettings, settings, candidates, isNew } =
+  const { allSettings, settings, candidates, interviewConfig, isNew } =
     await loadElectionAdmin(slug);
 
   return (
@@ -24,6 +24,7 @@ export async function ElectionAdminView({ slug }: { slug?: string }) {
         allSettings={allSettings}
         initialSettings={settings}
         initialCandidates={candidates}
+        initialInterviewConfig={interviewConfig}
         isNew={isNew}
       />
     </div>

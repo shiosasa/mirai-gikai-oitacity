@@ -5,10 +5,12 @@ import {
   isElectionPubliclyVisible,
   shouldShowElectionTopBanner,
 } from "@mirai-gikai/shared/election/mayor-election";
+import { getElectionInterviewConfig } from "@/features/interview-config/server/loaders/get-interview-config";
 import {
   getPublicElectionCandidateById,
   getPublicElectionCandidates,
   getPublicElectionSettings,
+  getPublicElectionTopicVoices,
   getPublicTopBannerElections,
 } from "../repositories/election-repository";
 
@@ -16,19 +18,27 @@ export async function loadPublicElectionPage(
   slug: string = DEFAULT_ELECTION_SLUG
 ) {
   const settings = await getPublicElectionSettings(slug);
-  if (!isElectionPubliclyVisible(settings)) {
+  if (!settings || !isElectionPubliclyVisible(settings)) {
     return {
       settings,
       isVisible: false as const,
       candidates: [],
+      hasInterview: false,
+      voices: [],
     };
   }
 
-  const candidates = await getPublicElectionCandidates(slug);
+  const [candidates, interviewConfig, voices] = await Promise.all([
+    getPublicElectionCandidates(slug),
+    getElectionInterviewConfig(settings.id),
+    getPublicElectionTopicVoices(settings.id),
+  ]);
   return {
     settings,
     isVisible: true as const,
     candidates,
+    hasInterview: Boolean(interviewConfig),
+    voices,
   };
 }
 
