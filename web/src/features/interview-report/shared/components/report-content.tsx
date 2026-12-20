@@ -14,7 +14,8 @@ import { ReportMetaInfo } from "./report-meta-info";
 
 interface ReportContentProps {
   reportId: string;
-  billId: string;
+  billId?: string | null;
+  election?: { slug: string; title: string } | null;
   summary: string | null;
   stance: string | null;
   role: string | null;
@@ -32,6 +33,7 @@ interface ReportContentProps {
 export function ReportContent({
   reportId,
   billId,
+  election,
   summary,
   stance,
   role,
@@ -100,13 +102,17 @@ export function ReportContent({
       {/* 追加セクション（有識者登録バナーなど） */}
       {children}
 
-      {/* 法案の記事に戻るボタン */}
+      {/* 法案・選挙特設ページに戻るボタン */}
       <div className="flex flex-col gap-3">
-        <BackToBillButton billId={billId} />
+        <BackToBillButton billId={billId} electionSlug={election?.slug} />
       </div>
 
       {/* パンくずリスト */}
-      <ReportBreadcrumb billId={billId} />
+      <ReportBreadcrumb
+        billId={billId}
+        election={election}
+        reportId={reportId}
+      />
     </div>
   );
 }
