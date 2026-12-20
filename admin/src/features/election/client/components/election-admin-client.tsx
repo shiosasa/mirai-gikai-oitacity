@@ -219,7 +219,7 @@ export function ElectionAdminClient({
 
                 <div>
                   <Button asChild variant="outline" size="sm">
-                    <Link href="/interview-reports">
+                    <Link href={`/election/${settings.slug}/reports`}>
                       集まった「生の声」レポートを確認・採用する
                       <ExternalLink className="ml-1.5 size-3.5" />
                     </Link>
