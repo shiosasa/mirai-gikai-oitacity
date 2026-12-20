@@ -10,7 +10,7 @@ export async function findReportWithSessionById(reportId: string) {
   const { data, error } = await supabase
     .from("interview_report")
     .select(
-      "*, interview_sessions(user_id, started_at, completed_at, interview_configs(bill_id))"
+      "*, interview_sessions(user_id, started_at, completed_at, interview_configs(bill_id, election_id))"
     )
     .eq("id", reportId)
     .single();
@@ -71,6 +71,21 @@ export async function findBillWithContentById(billId: string) {
 
   if (error) {
     throw new Error(`Failed to fetch bill: ${error.message}`);
+  }
+
+  return data;
+}
+
+export async function findElectionSummaryById(electionId: string) {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("election_settings")
+    .select("id, slug, title")
+    .eq("id", electionId)
+    .single();
+
+  if (error) {
+    throw new Error(`Failed to fetch election: ${error.message}`);
   }
 
   return data;
@@ -138,7 +153,7 @@ export async function findPublicReportWithSessionById(reportId: string) {
   const { data, error } = await supabase
     .from("interview_report")
     .select(
-      "*, interview_sessions(started_at, completed_at, interview_configs(bill_id))"
+      "*, interview_sessions(started_at, completed_at, interview_configs(bill_id, election_id))"
     )
     .eq("id", reportId)
     .eq("is_public_by_admin", true)

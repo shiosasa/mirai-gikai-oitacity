@@ -4,12 +4,14 @@ import { cache } from "react";
 import type { InterviewReport } from "../../shared/types";
 import {
   findBillWithContentById,
+  findElectionSummaryById,
   findMessagesBySessionId,
   findPublicReportWithSessionById,
 } from "../repositories/interview-report-repository";
 
 export type PublicReportData = InterviewReport & {
-  bill_id: string;
+  bill_id: string | null;
+  election_id: string | null;
   session_started_at: string;
   session_completed_at: string | null;
   bill: {
@@ -17,7 +19,12 @@ export type PublicReportData = InterviewReport & {
     name: string;
     thumbnail_url: string | null;
     bill_content: { title: string } | null;
-  };
+  } | null;
+  election: {
+    id: string;
+    slug: string;
+    title: string;
+  } | null;
   characterCount: number;
 };
 
@@ -44,7 +51,10 @@ export const getPublicReportById = cache(
     const session = report.interview_sessions as {
       started_at: string;
       completed_at: string | null;
-      interview_configs: { bill_id: string } | null;
+      interview_configs: {
+        bill_id: string | null;
+        election_id: string | null;
+      } | null;
     } | null;
 
     if (!session?.interview_configs) {
@@ -52,9 +62,15 @@ export const getPublicReportById = cache(
     }
 
     const billId = session.interview_configs.bill_id;
+    const electionId = session.interview_configs.election_id;
 
-    const [bill, messages] = await Promise.all([
-      findBillWithContentById(billId),
+    if (!billId && !electionId) {
+      return null;
+    }
+
+    const [bill, election, messages] = await Promise.all([
+      billId ? findBillWithContentById(billId) : Promise.resolve(null),
+      electionId ? findElectionSummaryById(electionId) : Promise.resolve(null),
       findMessagesBySessionId(report.interview_session_id),
     ]);
 
@@ -63,18 +79,22 @@ export const getPublicReportById = cache(
     return {
       ...reportData,
       bill_id: billId,
+      election_id: electionId,
       session_started_at: session.started_at,
       session_completed_at: session.completed_at,
-      bill: {
-        id: bill.id,
-        name: bill.name,
-        thumbnail_url: bill.thumbnail_url,
-        bill_content: bill.bill_contents
-          ? Array.isArray(bill.bill_contents)
-            ? bill.bill_contents[0]
-            : bill.bill_contents
-          : null,
-      },
+      bill: bill
+        ? {
+            id: bill.id,
+            name: bill.name,
+            thumbnail_url: bill.thumbnail_url,
+            bill_content: bill.bill_contents
+              ? Array.isArray(bill.bill_contents)
+                ? bill.bill_contents[0]
+                : bill.bill_contents
+              : null,
+          }
+        : null,
+      election,
       characterCount: messages
         .filter((m) => m.role === "user")
         .reduce((sum, m) => sum + m.content.length, 0),

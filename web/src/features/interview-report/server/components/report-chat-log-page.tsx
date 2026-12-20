@@ -3,7 +3,10 @@ import "server-only";
 import { Bot, UserRound } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getBillDetailLink } from "@/features/interview-config/shared/utils/interview-links";
+import {
+  getBillDetailLink,
+  getElectionDetailLink,
+} from "@/features/interview-config/shared/utils/interview-links";
 import { ReactionButtons } from "@/features/report-reaction/client/components/reaction-buttons";
 import { getReportReactions } from "@/features/report-reaction/server/loaders/get-report-reactions";
 import { BackToBillButton } from "../../shared/components/back-to-bill-button";
@@ -27,8 +30,17 @@ export async function ReportChatLogPage({ reportId }: ReportChatLogPageProps) {
     notFound();
   }
 
-  const { report, messages, bill } = data;
-  const billName = bill.bill_content?.title || bill.name;
+  const { report, messages, bill, election } = data;
+  const targetTitle =
+    bill?.bill_content?.title ||
+    bill?.name ||
+    election?.title ||
+    "選挙特設ページ";
+  const targetHref = election
+    ? getElectionDetailLink(election.slug)
+    : report.bill_id
+      ? getBillDetailLink(report.bill_id)
+      : "/";
   const characterCount = countCharacters(messages);
   const opinions = parseOpinions(report.opinions);
   const reactionData = await getReportReactions(reportId);
@@ -43,12 +55,9 @@ export async function ReportChatLogPage({ reportId }: ReportChatLogPageProps) {
             インタビューレポート
           </h1>
 
-          {/* Bill Name */}
-          <Link
-            href={getBillDetailLink(report.bill_id)}
-            className="text-sm text-black underline mt-2"
-          >
-            {billName}
+          {/* Target Name */}
+          <Link href={targetHref} className="text-sm text-black underline mt-2">
+            {targetTitle}
           </Link>
 
           {/* Stance and Meta Info */}
@@ -87,15 +96,19 @@ export async function ReportChatLogPage({ reportId }: ReportChatLogPageProps) {
           {/* Opinions Section */}
           <OpinionsList opinions={opinions} />
 
-          {/* Back to Report / Bill Buttons */}
+          {/* Back to Report / Target Buttons */}
           <div className="flex flex-col gap-3">
             <BackToReportButton reportId={reportId} />
-            <BackToBillButton billId={report.bill_id} />
+            <BackToBillButton
+              billId={report.bill_id}
+              electionSlug={election?.slug}
+            />
           </div>
 
           {/* Breadcrumb Navigation */}
           <ReportBreadcrumb
             billId={report.bill_id}
+            election={election}
             reportId={reportId}
             additionalItems={[{ label: "すべての会話ログ" }]}
           />
