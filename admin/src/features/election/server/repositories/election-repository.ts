@@ -396,8 +396,8 @@ export async function upsertElectionInterviewStatus({
       bill_id: null,
       name: `${electionTitle} 市民の声インタビュー`,
       status: nextStatus,
-      mode: "loop",
-      estimated_duration: 3,
+      mode: "bulk",
+      estimated_duration: 5,
       themes: [
         "有権者の立場・投票意向",
         "投票に行く・行かない理由",

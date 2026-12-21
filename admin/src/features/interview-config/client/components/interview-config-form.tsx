@@ -49,7 +49,7 @@ import {
 import { generateDefaultConfigName } from "../../shared/utils/default-config-name";
 
 interface InterviewConfigFormProps {
-  billId: string;
+  billId?: string;
   config: InterviewConfig | null;
   aiGeneratedThemes?: string[] | null;
   onAiThemesApplied?: () => void;
@@ -68,7 +68,7 @@ interface InterviewConfigFormProps {
 }
 
 export function InterviewConfigForm({
-  billId,
+  billId = "",
   config,
   aiGeneratedThemes,
   onAiThemesApplied,
