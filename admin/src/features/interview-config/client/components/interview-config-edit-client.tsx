@@ -19,13 +19,13 @@ import { InterviewConfigForm } from "./interview-config-form";
 import { InterviewQuestionList } from "./interview-question-list";
 
 interface InterviewConfigEditClientProps {
-  billId: string;
+  billId?: string;
   config: InterviewConfig | null;
   questions: InterviewQuestion[];
 }
 
 export function InterviewConfigEditClient({
-  billId,
+  billId = "",
   config: initialConfig,
   questions,
 }: InterviewConfigEditClientProps) {

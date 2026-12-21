@@ -217,10 +217,16 @@ export function ElectionAdminClient({
                   <p className="text-sm text-emerald-700">{interviewMessage}</p>
                 )}
 
-                <div>
+                <div className="flex flex-wrap gap-2">
+                  <Button asChild variant="outline" size="sm">
+                    <Link href={`/election/${settings.slug}/interview/edit`}>
+                      質問・インタビュー内容を編集
+                      <ExternalLink className="ml-1.5 size-3.5" />
+                    </Link>
+                  </Button>
                   <Button asChild variant="outline" size="sm">
                     <Link href={`/election/${settings.slug}/reports`}>
-                      集まった「生の声」レポートを確認・採用する
+                      「みんなの生の声」・回答レポート管理
                       <ExternalLink className="ml-1.5 size-3.5" />
                     </Link>
                   </Button>
