@@ -49,4 +49,28 @@ describe("PressConferenceDetail", () => {
     expect(html).toContain("質疑の内容は準備中です。");
     expect(html).not.toContain("タップすると要約");
   });
+
+  it("renders announcement heading using siteConfig.municipalityKind", () => {
+    const html = renderToStaticMarkup(
+      <PressConferenceDetail
+        pressConference={{
+          ...pressConference,
+          items: [
+            {
+              id: "announcement-1",
+              itemType: "announcement",
+              orderIndex: 0,
+              title: "補正予算案",
+              summary: "子育て支援を拡充する補正予算案です。",
+              materialUrl: null,
+              detail: "具体的な金額は10億円です。",
+              turns: [],
+            },
+          ],
+        }}
+      />
+    );
+
+    expect(html).toContain("市からの発表");
+  });
 });

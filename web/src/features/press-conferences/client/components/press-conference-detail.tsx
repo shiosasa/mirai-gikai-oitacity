@@ -1,6 +1,7 @@
 "use client";
 
 import { ExternalLink, Mic, PlayCircle } from "lucide-react";
+import { siteConfig } from "@/config/site.config";
 import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
 import type { PressConference } from "../../shared/types";
 import { AnnouncementItem } from "./announcement-item";
@@ -58,7 +59,7 @@ export function PressConferenceDetail({ pressConference }: Props) {
           <div className="flex items-center gap-2">
             <span className="text-xl">📣</span>
             <h2 className="text-base font-bold text-mirai-text">
-              市からの発表
+              {siteConfig.municipalityKind}からの発表
             </h2>
             <span className="text-xs text-mirai-text-muted bg-mirai-surface-muted rounded-full px-2 py-0.5">
               {announcements.length}件
