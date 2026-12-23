@@ -24,7 +24,9 @@ export function isMainPage(pathname: string): boolean {
  * PC幅いっぱい（ヘッダと同じ max-w-[1440px]）で表示する。
  */
 export function isWidePage(pathname: string): boolean {
-  return pathname.startsWith("/jimu-jigyo");
+  return (
+    pathname.startsWith("/jimu-jigyo") || pathname.startsWith("/budget-navi")
+  );
 }
 
 /** インタビューチャットページかどうかを判定 */

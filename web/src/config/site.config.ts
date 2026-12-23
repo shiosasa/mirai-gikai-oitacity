@@ -44,6 +44,8 @@ export const siteConfig = {
     privacy: "/privacy",
     faq: "/faq",
     localPortal: "https://mirai-gikai-portal.vercel.app/",
+    /** まるっと予算ナビ（GitHub Pages） */
+    budgetNavi: "https://shiosasa.github.io/budget-navi-oitacity/",
     /** GitHubリポジトリ */
     github: "https://github.com/shiosasa/mirai-gikai-oitacity",
   },

@@ -62,10 +62,11 @@ describe("isMainPage", () => {
 });
 
 describe("isWidePage", () => {
-  it("returns true for jimu-jigyo pages", () => {
+  it("returns true for jimu-jigyo and budget-navi pages", () => {
     expect(isWidePage("/jimu-jigyo")).toBe(true);
     expect(isWidePage("/jimu-jigyo/r7")).toBe(true);
     expect(isWidePage("/jimu-jigyo/r7/somu-001")).toBe(true);
+    expect(isWidePage("/budget-navi")).toBe(true);
   });
 
   it("returns false for the top page and bills pages", () => {
