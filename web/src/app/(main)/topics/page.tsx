@@ -7,6 +7,8 @@ export const metadata = {
   title: "トピックス | みらいぎかいっち＠大分",
 };
 
+export const revalidate = 3600;
+
 export default async function TopicsPage() {
   const articles = await getPublishedArticlesWithVoices();
 

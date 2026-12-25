@@ -6,6 +6,7 @@ import {
   ConversationContent,
 } from "@/components/ai-elements/conversation";
 import { Button } from "@/components/ui/button";
+import { useAnonymousSupabaseUser } from "@/features/chat/client/hooks/use-anonymous-supabase-user";
 import { submitInterviewNickname } from "../../server/actions/submit-interview-nickname";
 import { useInterviewChat } from "../hooks/use-interview-chat";
 import { useInterviewRating } from "../hooks/use-interview-rating";
@@ -63,6 +64,7 @@ export function InterviewChatClient({
   previewToken,
   initialNickname,
 }: InterviewChatClientProps) {
+  useAnonymousSupabaseUser();
   const {
     input,
     setInput,

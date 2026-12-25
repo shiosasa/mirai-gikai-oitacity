@@ -14,9 +14,12 @@ import {
  * featured_priorityが設定されているタグを持つアクティブな定例会の議案を優先度順に取得
  * アクティブな定例会がない場合は全件取得
  */
-export async function getBillsByFeaturedTags(): Promise<BillsByTag[]> {
-  // キャッシュ外でcookiesにアクセス
-  const difficultyLevel = await getDifficultyLevel();
+export async function getBillsByFeaturedTags(
+  difficultyLevelOverride?: DifficultyLevelEnum
+): Promise<BillsByTag[]> {
+  // キャッシュ外でcookiesにアクセス（明示指定時はスキップして静的/ISRキャッシュを維持）
+  const difficultyLevel =
+    difficultyLevelOverride ?? (await getDifficultyLevel());
   const activeSession = await getActiveCouncilSession();
 
   return _getCachedBillsByFeaturedTags(
@@ -98,7 +101,7 @@ const _getCachedBillsByFeaturedTags = unstable_cache(
   },
   ["featured-bills-list"],
   {
-    revalidate: 600, // 10分（600秒）
+    revalidate: 3600, // 1時間
     tags: [CACHE_TAGS.BILLS],
   }
 );

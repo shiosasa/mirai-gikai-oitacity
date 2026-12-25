@@ -22,6 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/config/site.config";
 import type { BillWithContent } from "@/features/bills/shared/types";
+import { useAnonymousSupabaseUser } from "@/features/chat/client/hooks/use-anonymous-supabase-user";
 import type { BudgetChatContext } from "@/features/chat/server/services/handle-chat-request";
 import { useIsDesktop } from "@/hooks/use-is-desktop";
 import { useViewportHeight } from "@/hooks/use-viewport-height";
@@ -184,6 +185,7 @@ export function ChatWindow({
   disableAutoFocus = false,
   sessionId,
 }: ChatWindowProps) {
+  useAnonymousSupabaseUser();
   const [input, setInput] = useState("");
   const [isMounted, setIsMounted] = useState(false);
   const { messages, sendMessage, status, error } = chatState;

@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import {
   createContext,
   type ReactNode,
@@ -23,20 +22,14 @@ const NewPostContext = createContext<ReadonlySet<string>>(new Set());
 type Snapshot = RecentPublications & { receivedAt: number };
 
 export function NewPostProvider({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [, setTick] = useState(0);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Refresh shared metadata on client-side navigation.
   useEffect(() => {
     const controller = new AbortController();
-    let loading = false;
-    async function refresh() {
-      if (loading || document.visibilityState === "hidden") return;
-      loading = true;
+    async function loadInitial() {
       try {
         const response = await fetch("/api/recent-publications", {
-          cache: "no-store",
           signal: controller.signal,
         });
         if (!response.ok) {
@@ -53,25 +46,14 @@ export function NewPostProvider({ children }: { children: ReactNode }) {
           console.error("NEW表示を更新できませんでした:", error);
           setSnapshot(null);
         }
-      } finally {
-        loading = false;
       }
     }
 
-    function onVisibilityChange() {
-      setTick((value) => value + 1);
-      void refresh();
-    }
-
-    void refresh();
-    const interval = window.setInterval(refresh, 60_000);
-    document.addEventListener("visibilitychange", onVisibilityChange);
+    void loadInitial();
     return () => {
       controller.abort();
-      window.clearInterval(interval);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [pathname]);
+  }, []);
 
   const now = snapshot
     ? Date.parse(snapshot.now) + performance.now() - snapshot.receivedAt

@@ -1,6 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@mirai-gikai/supabase";
-import { unstable_cache, unstable_noStore } from "next/cache";
+import { unstable_cache } from "next/cache";
 import { getAllMeetingsAndCommittees } from "@/features/committee-minutes/server/loaders/get-all-meetings";
 import { buildBillPickupItems } from "@/features/committee-minutes/shared/utils/build-bill-pickup-items";
 import { CACHE_TAGS } from "@/lib/cache-tags";
@@ -23,19 +23,12 @@ import { findProposalTitles } from "../repositories/meeting-bill-filter";
  * 公開済みの記事（bill_articles）を最新順に取得
  */
 export async function getPublishedArticles(): Promise<BillArticle[]> {
-  if (process.env.TOPIC_PUBLICATION_ENABLED === "true") {
-    unstable_noStore();
-    return loadArticles(true);
-  }
-  return _getCachedArticles(false);
+  return _getCachedArticles(process.env.TOPIC_PUBLICATION_ENABLED === "true");
 }
 
 export async function getPublishedArticlesWithVoices(): Promise<BillArticle[]> {
-  unstable_noStore();
-  // 記事と声の対応を古いキャッシュから復元しないよう、両方を毎回取得する。
-  return loadArticlesWithFreshVoices(
-    () => loadArticles(process.env.TOPIC_PUBLICATION_ENABLED === "true"),
-    () => fetchFeaturedTopicVoices(createAdminClient())
+  return _getCachedArticlesWithVoices(
+    process.env.TOPIC_PUBLICATION_ENABLED === "true"
   );
 }
 
@@ -300,7 +293,20 @@ const _getCachedArticles = unstable_cache(
   loadArticles,
   ["published-articles-with-related-links-v10"],
   {
-    revalidate: 600, // 10分
+    revalidate: 3600, // 1時間
     tags: [CACHE_TAGS.BILLS],
+  }
+);
+
+const _getCachedArticlesWithVoices = unstable_cache(
+  async (includePublicationEnabled: boolean) =>
+    loadArticlesWithFreshVoices(
+      () => loadArticles(includePublicationEnabled),
+      () => fetchFeaturedTopicVoices(createAdminClient())
+    ),
+  ["published-articles-with-voices-v1"],
+  {
+    revalidate: 3600, // 1時間
+    tags: [CACHE_TAGS.BILLS, CACHE_TAGS.PUBLIC_INTERVIEW_REPORTS],
   }
 );

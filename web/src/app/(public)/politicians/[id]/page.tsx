@@ -1,6 +1,6 @@
 import { PoliticianProfile } from "@/features/politicians/server/components/politician-profile";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 interface PoliticianDetailPageProps {
   params: Promise<{ id: string }>;

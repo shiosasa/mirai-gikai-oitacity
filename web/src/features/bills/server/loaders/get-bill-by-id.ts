@@ -75,7 +75,7 @@ const _getCachedBillById = unstable_cache(
   },
   ["bill-by-id-with-normal-content-v2"],
   {
-    revalidate: 600, // 10分（600秒）
+    revalidate: 3600, // 1時間
     tags: [CACHE_TAGS.BILLS],
   }
 );

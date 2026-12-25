@@ -7,6 +7,8 @@ export const metadata = {
   title: "本会議・委員会で話し合われたこと | 大分市議会",
 };
 
+export const revalidate = 3600;
+
 export default async function CommitteesPage() {
   const { plenaryMeetings, committeeMeetings, allCommitteeMeetings } =
     await getAllMeetingsAndCommittees();

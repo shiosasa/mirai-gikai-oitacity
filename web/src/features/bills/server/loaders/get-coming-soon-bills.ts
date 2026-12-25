@@ -11,9 +11,12 @@ import { findComingSoonBills } from "../repositories/bill-repository";
  * publish_status = 'coming_soon' でアクティブな定例会の議案を取得
  * アクティブな定例会がない場合は全件取得
  */
-export async function getComingSoonBills(): Promise<ComingSoonBill[]> {
-  // キャッシュ外でcookiesにアクセス
-  const difficultyLevel = await getDifficultyLevel();
+export async function getComingSoonBills(
+  difficultyLevelOverride?: DifficultyLevelEnum
+): Promise<ComingSoonBill[]> {
+  // キャッシュ外でcookiesにアクセス（明示指定時はスキップして静的/ISRキャッシュを維持）
+  const difficultyLevel =
+    difficultyLevelOverride ?? (await getDifficultyLevel());
   const activeSession = await getActiveCouncilSession();
 
   return _getCachedComingSoonBills(difficultyLevel, activeSession?.id ?? null);
@@ -54,7 +57,7 @@ const _getCachedComingSoonBills = unstable_cache(
   },
   ["coming-soon-bills-list"],
   {
-    revalidate: 600, // 10分（600秒）
+    revalidate: 3600, // 1時間
     tags: [CACHE_TAGS.BILLS],
   }
 );

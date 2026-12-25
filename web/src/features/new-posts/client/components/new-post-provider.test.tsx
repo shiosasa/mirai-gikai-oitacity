@@ -319,11 +319,8 @@ describe("NewPostProvider", () => {
     ).toMatch(/^NEW/);
   });
 
-  it("refreshes the shared provider on client-side navigation", async () => {
-    const fetcher = vi
-      .fn()
-      .mockResolvedValueOnce(response([]))
-      .mockResolvedValueOnce(response([publication("bill_articles", "topic")]));
+  it("fetches once on mount without polling on navigation or timers", async () => {
+    const fetcher = vi.fn().mockResolvedValue(response([]));
     vi.stubGlobal("fetch", fetcher);
     function Page({ path }: { path: string }) {
       return (
@@ -336,33 +333,9 @@ describe("NewPostProvider", () => {
     }
     const { rerender } = render(<Page path="/" />);
     await settle();
-    expect(screen.queryByText("NEW")).toBeNull();
     rerender(<Page path="/topics" />);
     await settle();
-    expect(fetcher).toHaveBeenCalledTimes(2);
-    expect(screen.queryByText("NEW")).not.toBeNull();
-  });
-
-  it("pauses background requests and refreshes when the tab becomes visible", async () => {
-    vi.useFakeTimers();
-    const fetcher = vi
-      .fn()
-      .mockImplementation(() => Promise.resolve(response([])));
-    const visibility = vi
-      .spyOn(document, "visibilityState", "get")
-      .mockReturnValue("visible");
-    vi.stubGlobal("fetch", fetcher);
-    render(<NewPostProvider>投稿</NewPostProvider>);
-    await settle();
-    visibility.mockReturnValue("hidden");
-    await act(() => vi.advanceTimersByTimeAsync(60_000));
     expect(fetcher).toHaveBeenCalledTimes(1);
-    visibility.mockReturnValue("visible");
-    act(() => {
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-    await settle();
-    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
   it("removes NEW at expiry without reloading the page", async () => {
@@ -435,32 +408,33 @@ describe("NewPostProvider", () => {
     await settle();
     expect(screen.queryByText("NEW")).toBeNull();
     await act(() => vi.advanceTimersByTimeAsync(60_000));
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("NEW")).toBeNull();
   });
 
   it("reports HTTP and malformed-data failures instead of showing stale NEW", async () => {
-    vi.useFakeTimers();
     const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
     const fetcher = vi
       .fn()
-      .mockResolvedValueOnce(
-        response([publication("general_questions", "question")])
-      )
       .mockResolvedValueOnce(new Response("DB error", { status: 500 }))
       .mockResolvedValueOnce(Response.json({ publications: [] }));
     vi.stubGlobal("fetch", fetcher);
+    const first = render(
+      <NewPostProvider>
+        <NewPostBadge contentType="general_questions" contentId="question" />
+      </NewPostProvider>
+    );
+    await settle();
+    expect(screen.queryByText("NEW")).toBeNull();
+    expect(errorLog).toHaveBeenCalledTimes(1);
+    first.unmount();
+
     render(
       <NewPostProvider>
         <NewPostBadge contentType="general_questions" contentId="question" />
       </NewPostProvider>
     );
     await settle();
-    expect(screen.queryByText("NEW")).not.toBeNull();
-    await act(() => vi.advanceTimersByTimeAsync(60_000));
-    expect(screen.queryByText("NEW")).toBeNull();
-    expect(errorLog).toHaveBeenCalledTimes(1);
-    await act(() => vi.advanceTimersByTimeAsync(60_000));
     expect(errorLog).toHaveBeenCalledTimes(2);
     expect(screen.queryByText("NEW")).toBeNull();
   });
