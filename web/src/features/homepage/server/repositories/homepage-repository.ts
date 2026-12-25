@@ -19,5 +19,5 @@ export const getHomepageContent = unstable_cache(
     return data ? parseHomepageContent(data.content) : { ...homepageDefaults };
   },
   ["homepage-content-v1"],
-  { tags: [CACHE_TAGS.HOMEPAGE], revalidate: 300 }
+  { tags: [CACHE_TAGS.HOMEPAGE], revalidate: 3600 }
 );

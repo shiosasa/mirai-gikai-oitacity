@@ -10,10 +10,10 @@ import { getPreviousSessionBills } from "./get-previous-session-bills";
 export async function loadHomeData() {
   const [featuredBills, billsByTag, comingSoonBills, previousSessionData] =
     await Promise.all([
-      getFeaturedBills(),
-      getBillsByFeaturedTags(),
-      getComingSoonBills(),
-      getPreviousSessionBills(),
+      getFeaturedBills("normal"),
+      getBillsByFeaturedTags("normal"),
+      getComingSoonBills("normal"),
+      getPreviousSessionBills("normal"),
     ]);
 
   return {

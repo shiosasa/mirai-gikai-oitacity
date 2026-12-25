@@ -1,14 +1,14 @@
 import "server-only";
 import { createAdminClient } from "@mirai-gikai/supabase";
-import { unstable_noStore } from "next/cache";
+import { unstable_cache } from "next/cache";
 import Image from "next/image";
 import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 import { formatDateJST } from "@/lib/utils/date";
 
 export async function InformationSection() {
-  unstable_noStore();
   const enabled = process.env.SITE_INFORMATION_ENABLED === "true";
-  const entries = enabled ? await loadInformation() : null;
+  const entries = enabled ? await getCachedInformation() : null;
   return (
     <section aria-labelledby="information-heading" className="space-y-3">
       <h2
@@ -73,15 +73,22 @@ export async function InformationSection() {
   );
 }
 
-async function loadInformation() {
-  const { data, error } = await createAdminClient()
-    .from("site_information")
-    .select("id, title, body, published_at")
-    .eq("is_published", true)
-    .lte("published_at", new Date().toISOString())
-    .order("published_at", { ascending: false })
-    .order("created_at", { ascending: false });
-  if (error)
-    throw new Error(`お知らせを取得できませんでした: ${error.message}`);
-  return data;
-}
+const getCachedInformation = unstable_cache(
+  async () => {
+    const { data, error } = await createAdminClient()
+      .from("site_information")
+      .select("id, title, body, published_at")
+      .eq("is_published", true)
+      .lte("published_at", new Date().toISOString())
+      .order("published_at", { ascending: false })
+      .order("created_at", { ascending: false });
+    if (error)
+      throw new Error(`お知らせを取得できませんでした: ${error.message}`);
+    return data;
+  },
+  ["site-information-v1"],
+  {
+    revalidate: 3600,
+    tags: [CACHE_TAGS.HOMEPAGE],
+  }
+);

@@ -78,3 +78,9 @@ function _isHtmlRequest(request: NextRequest) {
   const accept = request.headers.get("accept") || "";
   return isHtmlAcceptHeader(accept);
 }
+
+export const config = {
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|illustrations/|img/|api/recent-publications|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map)$).*)",
+  ],
+};

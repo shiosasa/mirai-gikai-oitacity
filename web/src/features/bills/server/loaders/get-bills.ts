@@ -8,9 +8,12 @@ import {
   findTagsByBillIds,
 } from "../repositories/bill-repository";
 
-export async function getBills(): Promise<BillWithContent[]> {
-  // キャッシュ外でcookiesにアクセス
-  const difficultyLevel = await getDifficultyLevel();
+export async function getBills(
+  difficultyLevelOverride?: DifficultyLevelEnum
+): Promise<BillWithContent[]> {
+  // キャッシュ外でcookiesにアクセス（明示指定時はスキップして静的/ISRキャッシュを維持）
+  const difficultyLevel =
+    difficultyLevelOverride ?? (await getDifficultyLevel());
   return _getCachedBills(difficultyLevel);
 }
 
@@ -37,7 +40,7 @@ const _getCachedBills = unstable_cache(
   },
   ["bills-list"],
   {
-    revalidate: 600, // 10分（600秒）
+    revalidate: 3600, // 1時間
     tags: [CACHE_TAGS.BILLS],
   }
 );

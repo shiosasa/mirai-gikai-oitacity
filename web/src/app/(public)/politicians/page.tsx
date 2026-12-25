@@ -5,7 +5,7 @@ export const metadata = {
   description: "大分市長と市議会議員のプロフィールや所属会派を紹介します。",
 };
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export default function PoliticiansPage() {
   return <PoliticiansDirectory />;

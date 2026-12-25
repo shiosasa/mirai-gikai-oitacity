@@ -6,9 +6,9 @@ import type { CouncilSession } from "@/features/council-sessions/shared/types";
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import type { BillWithContent } from "../../shared/types";
 import {
+  countPublishedBillsByDietSession,
   findPreviousSessionBills,
   findTagsByBillIds,
-  countPublishedBillsByDietSession,
 } from "../repositories/bill-repository";
 
 const MAX_PREVIEW_BILLS = 5;
@@ -23,13 +23,16 @@ export type PreviousSessionBillsResult = {
  * 前回の定例会とその議案を取得（プレビュー用、最大5件）
  * 前回の会期がない場合はnullを返す
  */
-export async function getPreviousSessionBills(): Promise<PreviousSessionBillsResult> {
+export async function getPreviousSessionBills(
+  difficultyLevelOverride?: DifficultyLevelEnum
+): Promise<PreviousSessionBillsResult> {
   const previousSession = await getPreviousCouncilSession();
   if (!previousSession) {
     return null;
   }
 
-  const difficultyLevel = await getDifficultyLevel();
+  const difficultyLevel =
+    difficultyLevelOverride ?? (await getDifficultyLevel());
   const [bills, totalBillCount] = await Promise.all([
     _getCachedPreviousSessionBills(previousSession.id, difficultyLevel),
     _getCachedPreviousSessionBillCount(previousSession.id, difficultyLevel),
@@ -76,7 +79,7 @@ const _getCachedPreviousSessionBills = unstable_cache(
   },
   ["previous-session-bills"],
   {
-    revalidate: 600, // 10分
+    revalidate: 3600, // 1時間
     tags: [CACHE_TAGS.BILLS],
   }
 );
@@ -90,7 +93,7 @@ const _getCachedPreviousSessionBillCount = unstable_cache(
   },
   ["previous-session-bill-count"],
   {
-    revalidate: 600,
+    revalidate: 3600,
     tags: [CACHE_TAGS.BILLS],
   }
 );

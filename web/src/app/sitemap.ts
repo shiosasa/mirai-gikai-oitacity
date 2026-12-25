@@ -4,10 +4,12 @@ import { getAllJimuJigyoIds } from "@/features/jimu-jigyo/server/loaders/load-ji
 import { YEAR_METADATA } from "@/features/jimu-jigyo/server/loaders/load-jimu-jigyo-list";
 import { env } from "@/lib/env";
 
+export const revalidate = 86400;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = env.webUrl;
 
-  const bills = await getBills();
+  const bills = await getBills("normal");
 
   const billUrls = bills.map((bill) => ({
     url: `${baseUrl}/bills/${bill.id}`,
