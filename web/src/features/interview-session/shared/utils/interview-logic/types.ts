@@ -1,3 +1,4 @@
+import type { InterviewToneConfig } from "@mirai-gikai/shared/config/interview-tone";
 import type { BillWithContent } from "@/features/bills/shared/types";
 
 /**
@@ -30,6 +31,7 @@ export interface InterviewPromptInput {
   currentStage: "chat" | "summary" | "summary_complete";
   askedQuestionIds: Set<string>;
   remainingMinutes?: number | null;
+  tone?: InterviewToneConfig;
 }
 
 /**

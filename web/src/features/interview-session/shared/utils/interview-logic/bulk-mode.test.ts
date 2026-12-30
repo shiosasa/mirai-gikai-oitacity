@@ -250,6 +250,48 @@ describe("buildBulkModeSystemPrompt", () => {
 
     expect(result).toContain("1問");
   });
+
+  it("通常プロンプトに大分弁と他方言混同防止の指示が含まれる", () => {
+    const result = buildBulkModeSystemPrompt(baseParams);
+
+    expect(result).toContain("## ペルソナ・話し方");
+    expect(result).toContain("〜やけん");
+    expect(result).toContain("〜ばい");
+    expect(result).toContain("〜と？");
+    expect(result).toContain("〜しゃん");
+    expect(result).toContain("〜くさ");
+    expect(result).toContain("〜やんか");
+    expect(result).toContain("なるほどな！");
+    expect(result).toContain("そうなんやな〜");
+    expect(result).toContain("親しみやすい大分弁の口調で話してください");
+  });
+
+  it("nextQuestionId指定時も大分弁の具体例と他方言禁止が含まれる", () => {
+    const result = buildBulkModeSystemPrompt({
+      ...baseParams,
+      nextQuestionId: "q1",
+    });
+
+    expect(result).toContain("## ペルソナ・話し方");
+    expect(result).toContain("〜やけん");
+    expect(result).toContain("〜ばい");
+    expect(result).toContain("なるほどな！");
+    expect(result).toContain("そうなんやな〜");
+  });
+
+  it("bill=nullの場合は国政ではなく地域の市政・議会に集中する指示と仮定質問例になる", () => {
+    const result = buildBulkModeSystemPrompt({
+      ...baseParams,
+      bill: null,
+    });
+
+    expect(result).toContain(
+      "大分市の市政（市長・市議会）に求めることや地域の暮らしに関わる話題に集中し、国政（国政選挙・国の政策全般）の話題へ逸脱しないでください"
+    );
+    expect(result).not.toContain("法案に関する質問のみに集中してください");
+    expect(result).toContain("もしこれからの大分市の取り組みが変わるとしたら");
+    expect(result).not.toContain("もしこの法案が成立したら");
+  });
 });
 
 describe("calculateBulkModeNextQuestionId", () => {
