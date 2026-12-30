@@ -47,6 +47,10 @@
       "types": "./src/interview/municipality-connection.ts",
       "default": "./src/interview/municipality-connection.ts"
     },
+    "./config/interview-tone": {
+      "types": "./src/config/interview-tone.ts",
+      "default": "./src/config/interview-tone.ts"
+    },
     "./politicians/speech-mode": {
       "types": "./src/politicians/speech-mode.ts",
       "default": "./src/politicians/speech-mode.ts"

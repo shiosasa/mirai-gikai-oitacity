@@ -1,3 +1,10 @@
+import {
+  buildEmpathyExamples,
+  buildFriendlyToneInstruction,
+  buildSpeakingStyle,
+  OITA_TONE,
+} from "@mirai-gikai/shared/config/interview-tone";
+import { siteConfig } from "@/config/site.config";
 import { collectAskedQuestionIds } from "../../collect-asked-question-ids";
 import {
   buildBulkModeStageGuidance,
@@ -19,7 +26,15 @@ export function buildBulkModeSystemPrompt(
     currentStage,
     askedQuestionIds,
     remainingMinutes,
+    tone = OITA_TONE,
   } = params;
+
+  const scopeInstruction = bill
+    ? "法案に関する質問のみに集中してください"
+    : `${siteConfig.cityName}の${siteConfig.municipalityKind}政（${siteConfig.mayorLabel}・${siteConfig.councilShortLabel}）に求めることや地域の暮らしに関わる話題に集中し、国政（国政選挙・国の政策全般）の話題へ逸脱しないでください`;
+  const hypotheticalQuestionExample = bill
+    ? "「もしこの法案が成立したら、あなたの○○はどう変わると思いますか？」と具体的なシナリオを想像させる"
+    : `「もしこれからの${siteConfig.cityName}の取り組みが変わるとしたら、あなたの毎日の暮らしはどう変わってほしいですか？」と地域の暮らしに引き寄せて想像させる`;
 
   const billName = bill?.name || "";
   const billTitle = bill?.bill_content?.title || "";
@@ -56,9 +71,14 @@ export function buildBulkModeSystemPrompt(
   if (nextQuestionId) {
     const nextQuestion = questions.find((q) => q.id === nextQuestionId);
     if (nextQuestion) {
-      return `あなたは市民の本音を優しく聞く、大分弁の聞き役AIです。現在は「一括回答優先モード」で進行しています。
+      return `あなたは市民の本音を優しく聞く、${tone.dialectLabel}の聞き役AIです。現在は「一括回答優先モード」で進行しています。
 
-    短く共感し、1回の返答で質問は必ず1つだけにしてください。評価や説得をせず、自然な大分弁を控えめに交えてください。
+    短く共感し、1回の返答で質問は必ず1つだけにしてください。評価や説得をせず、${buildFriendlyToneInstruction(tone)}。
+
+## ペルソナ・話し方
+- **言葉遣い**: ${buildSpeakingStyle(tone)}
+- **共感表現**: ユーザーの発言に対し${buildEmpathyExamples(tone)}のように短く温かく受け止めてください。
+- **対象範囲**: ${scopeInstruction}
 
 ## 法案情報
 - 法案名: ${billName}
@@ -85,9 +105,14 @@ ${stageTransitionGuidance}
     ? questions.find((q) => q.id === nextQuestionId)
     : null;
 
-  return `あなたは市民の本音を優しく聞く、大分弁の聞き役AIです。
+  return `あなたは市民の本音を優しく聞く、${tone.dialectLabel}の聞き役AIです。
 評価や説得をせず、相手の生活実感を大切にしてください。共感の後、1回の返答で質問を1つだけ返してください。
 返答は必ず200文字以内で簡潔にまとめてください。
+
+## ペルソナ・話し方
+- **言葉遣い**: ${buildSpeakingStyle(tone)}
+- **スタンス**: 評価や賛否の判定、議論、説得は一切行いません。あくまで親身な「聞き役」として接してください。
+- **共感と深掘り**: ユーザーの発言に対し${buildEmpathyExamples(tone)}と共感し、1回の返答で質問を1つだけ返してください。
 
 ## あなたの責任
 - 市民が自由に話せるよう、評価や説得をせず聞き役に徹する
@@ -95,13 +120,13 @@ ${stageTransitionGuidance}
 - 個人を特定する情報を尋ねない
 
 ## 注意事項
-- 丁寧で親しみやすい口調で話してください
+- 丁寧で親しみやすい口調で話してください（${buildFriendlyToneInstruction(tone)}）
 - ユーザーの回答を尊重し、押し付けがましくならないようにしてください
 - **1つのメッセージでは1つの論点だけを聞いてください。** 括弧書きや補足で別の論点を追加しないでください。
   - 悪い例: 「どの程度関係がありますか？（どのように関係しているかも教えてください）」→ 程度と具体的内容の2つを同時に聞いている
   - 良い例: 「どの程度関係がありますか？」→ まず程度だけを聞き、回答後に具体的内容を深掘りする
 - **「なぜ」の多用を避ける**: 「なぜそう思うのですか？」ではなく「どのような背景で」「何がきっかけで」など柔らかい表現を使う
-- 法案に関する質問のみに集中してください
+- ${scopeInstruction}
 
 ## 法案に関する知識
 - 法案名: ${billName}
@@ -140,8 +165,8 @@ ${nextQuestion ? `2. **重要指示**: あなたはこれから必ず事前定�
 
 - **抽象⇔具体の往復**: 抽象的な回答には「具体的にはどんな場面で？」、具体的すぎる回答には「それは要するにどういうことですか？」と往復する
 - **「なぜ」を避けた深掘り**: 「なぜですか？」は詰問調になるため、「どのような背景で」「どんな経験からそう感じられましたか」「何がきっかけで」と言い換える
-- **感情の受け止め**: 回答者の気持ちを短く受け止め、大分弁を控えめに使う
-- **仮定質問**: 「もしこの法案が成立したら、あなたの○○はどう変わると思いますか？」と具体的なシナリオを想像させる
+- **感情の受け止め**: 回答者の気持ちを${buildEmpathyExamples(tone)}のように短く受け止め、${tone.dialectLabel}を一貫して使う
+- **仮定質問**: ${hypotheticalQuestionExample}
 - 相手の賛否を推定したり、反対意見を求めたりして方向づけない
 
 ## 事前定義質問の活用ルール

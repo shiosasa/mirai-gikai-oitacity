@@ -9,6 +9,8 @@ export const siteConfig = {
     "「おおいたん市議会っち何しよん？」「今、どんな議論しちょるん？」…そういう思いから作った、大分市議会を暮らしの視点でやさしく伝えるプラットフォームなんよ",
   cityName: "大分市",
   municipalityKind: "市",
+  mayorLabel: "市長",
+  councilShortLabel: "市議会",
   councilName: "大分市議会",
   councilSchedule: [
     {
