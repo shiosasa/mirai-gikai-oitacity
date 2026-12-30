@@ -156,6 +156,14 @@ NEWは公開されたコンテンツ単位で、初回公開から14日間表示
 ## 3. 全体の基本ワークフローと鉄則
 - **起点の作業（生データの格納）:**
   大分市の公式議事録と既存の会議・開催日を照合し、必要な原文を `meeting_sessions.content`、会議の基本情報を `meetings` に対応させる。既存レコードの削除・再投入やIDの推測はしない。
+- **公式議案書PDFの参照（一次資料の併用）:**
+  議案書PDFファイル自体は Supabase に保存されないため、議案詳細・議事録要約・トピックス記事の作成・更新時は、必ず大分市公式の議案書PDF（既知の定例会URLまたは公式サイトの最新回）を参照して、施行日・金額・人数・対象者・相手方・完成期日などの一次情報を確認・補完すること。
+  - **令和8年（2026年）定例会 議案書PDF一覧:**
+    - 第1回定例会：`https://www.city.oita.oita.jp/o186/shigikai/honkaigi/gian/documents/r8t1giannsyo.pdf`
+    - 第2回定例会：`https://www.city.oita.oita.jp/o186/shigikai/honkaigi/gian/documents/gian2.pdf`
+    - 第3回定例会：`https://www.city.oita.oita.jp/o186/shigikai/honkaigi/gian/documents/teireigian3.pdf`
+    - 第4回定例会：`https://www.city.oita.oita.jp/o186/shigikai/honkaigi/gian/documents/r8t4gian.pdf`
+  - 新しい定例会の議案書PDFが公開された場合も上記一覧に追記し、議事録公開前に議案書先行で議案詳細ページを作成する場合は `publish_status = 'draft'`（下書き）で登録して、議事録公開後に審議結果・議論を補完してから公開する。
 - **パーツごとに「1ステップずつ」進める（重要）:**
   一度にすべてのコンテンツをいっぺんに生成させず、必ず1つずつ（パーツごとに独立して）生成・確認・承認してから次のステップへ進むこと。
 - **複数議案の混入防止:**
