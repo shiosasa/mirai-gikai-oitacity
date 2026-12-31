@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -55,10 +56,17 @@ export function PoliticianManager({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [externalLinkIds, setExternalLinkIds] = useState<string[]>([]);
 
   function startEditing(politician?: PoliticianProfileRecord) {
+    const nextForm = getPoliticianProfileFormValues(politician);
     setEditingId(politician?.id);
-    setForm(getPoliticianProfileFormValues(politician));
+    setForm(nextForm);
+    setExternalLinkIds(
+      nextForm.external_links.map(
+        (item, idx) => `${politician?.id ?? "new"}-${idx}-${item.url}`
+      )
+    );
     setPreview(null);
     setConfirmed(false);
     setError("");
@@ -170,6 +178,122 @@ export function PoliticianManager({
                 </div>
               ))}
             </div>
+            <div className="space-y-3 rounded-lg border p-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-medium">
+                    追加リンク（任意の関連サイト）
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    公式サイトやSNS以外に追加したいサイトがある場合に入力してください（最大10件）。
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={form.external_links.length >= 10}
+                  onClick={() => {
+                    const nextId = `link-${Date.now()}-${form.external_links.length}`;
+                    setExternalLinkIds((prev) => [...prev, nextId]);
+                    setForm({
+                      ...form,
+                      external_links: [
+                        ...form.external_links,
+                        { label: "", url: "" },
+                      ],
+                    });
+                    setPreview(null);
+                    setConfirmed(false);
+                    setMessage("");
+                  }}
+                >
+                  <Plus aria-hidden="true" className="mr-1 size-4" />
+                  リンクを追加
+                </Button>
+              </div>
+              {form.external_links.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  追加リンクはまだありません。
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {form.external_links.map((link, index) => (
+                    <div
+                      key={externalLinkIds[index] ?? link.url}
+                      className="grid gap-2 sm:grid-cols-[1fr_2fr_auto] sm:items-end"
+                    >
+                      <div className="space-y-1">
+                        <Label htmlFor={`external-link-label-${index}`}>
+                          表示名（{index + 1}）
+                        </Label>
+                        <Input
+                          id={`external-link-label-${index}`}
+                          type="text"
+                          placeholder="例: まる見え大分"
+                          value={link.label}
+                          onChange={(event) => {
+                            const next = form.external_links.map((item, i) =>
+                              i === index
+                                ? { ...item, label: event.target.value }
+                                : item
+                            );
+                            setForm({ ...form, external_links: next });
+                            setPreview(null);
+                            setConfirmed(false);
+                            setMessage("");
+                          }}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor={`external-link-url-${index}`}>
+                          URL（{index + 1}）
+                        </Label>
+                        <Input
+                          id={`external-link-url-${index}`}
+                          type="url"
+                          placeholder="https://example.com/"
+                          value={link.url}
+                          onChange={(event) => {
+                            const next = form.external_links.map((item, i) =>
+                              i === index
+                                ? { ...item, url: event.target.value }
+                                : item
+                            );
+                            setForm({ ...form, external_links: next });
+                            setPreview(null);
+                            setConfirmed(false);
+                            setMessage("");
+                          }}
+                        />
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        aria-label={`追加リンク${index + 1}を削除`}
+                        onClick={() => {
+                          setExternalLinkIds((prev) =>
+                            prev.filter((_, i) => i !== index)
+                          );
+                          setForm({
+                            ...form,
+                            external_links: form.external_links.filter(
+                              (_, i) => i !== index
+                            ),
+                          });
+                          setPreview(null);
+                          setConfirmed(false);
+                          setMessage("");
+                        }}
+                      >
+                        <Trash2 aria-hidden="true" className="size-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
             <Button type="button" variant="outline" onClick={showPreview}>
               保存前に表示を確認
             </Button>
@@ -208,6 +332,17 @@ export function PoliticianManager({
                       </div>
                     );
                   })}
+                  <div>
+                    <dt className="font-medium">追加リンク</dt>
+                    <dd className="break-words whitespace-pre-wrap">
+                      {preview.external_links &&
+                      preview.external_links.length > 0
+                        ? preview.external_links
+                            .map((link) => `${link.label}: ${link.url}`)
+                            .join("\n")
+                        : "未設定"}
+                    </dd>
+                  </div>
                 </dl>
                 <p className="text-sm text-muted-foreground">
                   当選回数が未設定の場合、公開サイトは1回と表示します。写真URLは画像の参照先、公式サイトURLはリンクの参照先に使われます。

@@ -80,4 +80,30 @@ describe("collectPoliticianLinks", () => {
       "youtube",
     ]);
   });
+
+  it("includes custom external_links after standard links and deduplicates by URL", () => {
+    const links = collectPoliticianLinks({
+      homepage: "https://oita-councilor.jp",
+      external_links: [
+        { label: "まる見え大分", url: "https://marumie-oita.com/" },
+        { label: "重複HP", url: "https://oita-councilor.jp/" },
+        { label: "不正URL", url: "javascript:alert(1)" },
+      ],
+    });
+
+    expect(links).toEqual([
+      {
+        platform: "homepage",
+        label: "公式HP",
+        shortLabel: "HP",
+        url: "https://oita-councilor.jp/",
+      },
+      {
+        platform: "external",
+        label: "まる見え大分",
+        shortLabel: "まる見え大分",
+        url: "https://marumie-oita.com/",
+      },
+    ]);
+  });
 });

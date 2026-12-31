@@ -22,6 +22,7 @@ const politician: PoliticianProfileRecord = {
   homepage: "http://example.com/",
   blog_url: "https://example.com/blog",
   sns_links: { x: "https://x.com/example" },
+  external_links: [{ label: "まる見え大分", url: "https://marumie-oita.com/" }],
   image_url: "https://example.com/photo.jpg",
 };
 
@@ -58,21 +59,17 @@ describe("politician profile input", () => {
     expect(result.data.id).toBeUndefined();
   });
 
-  it.each([
-    "",
-    "0",
-    "-1",
-    "1.5",
-    "2147483648",
-    "abc",
-  ])("rejects invalid required seat number %s", (number) => {
-    expect(
-      parsePoliticianProfileForm({
-        ...getPoliticianProfileFormValues(politician),
-        number,
-      }).success
-    ).toBe(false);
-  });
+  it.each(["", "0", "-1", "1.5", "2147483648", "abc"])(
+    "rejects invalid required seat number %s",
+    (number) => {
+      expect(
+        parsePoliticianProfileForm({
+          ...getPoliticianProfileFormValues(politician),
+          number,
+        }).success
+      ).toBe(false);
+    }
+  );
 
   it.each(["-1", "1.5", "invalid"])("rejects election count %s", (value) => {
     expect(
@@ -83,20 +80,19 @@ describe("politician profile input", () => {
     ).toBe(false);
   });
 
-  it.each([
-    "javascript:alert(1)",
-    "data:image/svg+xml,test",
-    "/relative",
-  ])("rejects unsafe URLs for both public references: %s", (url) => {
-    expect(
-      politicianProfileSchema.safeParse({ ...politician, homepage: url })
-        .success
-    ).toBe(false);
-    expect(
-      politicianProfileSchema.safeParse({ ...politician, image_url: url })
-        .success
-    ).toBe(false);
-  });
+  it.each(["javascript:alert(1)", "data:image/svg+xml,test", "/relative"])(
+    "rejects unsafe URLs for both public references: %s",
+    (url) => {
+      expect(
+        politicianProfileSchema.safeParse({ ...politician, homepage: url })
+          .success
+      ).toBe(false);
+      expect(
+        politicianProfileSchema.safeParse({ ...politician, image_url: url })
+          .success
+      ).toBe(false);
+    }
+  );
 
   it("rejects invalid dates, UUIDs, reserved names and malformed direct action input", () => {
     for (const patch of [
@@ -120,5 +116,34 @@ describe("politician profile input", () => {
       terms_count: 10,
     });
     expect(parsed).toEqual(politician);
+  });
+
+  it("rejects partial or unsafe external_links and ignores blank rows", () => {
+    const valid = parsePoliticianProfileForm({
+      ...getPoliticianProfileFormValues(politician),
+      external_links: [
+        { label: "  ", url: "" },
+        { label: " まる見え大分 ", url: " https://marumie-oita.com/ " },
+      ],
+    });
+    expect(valid.success).toBe(true);
+    if (!valid.success) throw valid.error;
+    expect(valid.data.external_links).toEqual([
+      { label: "まる見え大分", url: "https://marumie-oita.com/" },
+    ]);
+
+    expect(
+      parsePoliticianProfileForm({
+        ...getPoliticianProfileFormValues(politician),
+        external_links: [{ label: "まる見え大分", url: "" }],
+      }).success
+    ).toBe(false);
+
+    expect(
+      parsePoliticianProfileForm({
+        ...getPoliticianProfileFormValues(politician),
+        external_links: [{ label: "まる見え大分", url: "javascript:alert(1)" }],
+      }).success
+    ).toBe(false);
   });
 });

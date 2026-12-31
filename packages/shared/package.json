@@ -31,6 +31,10 @@
       "types": "./src/politicians/birth-date.ts",
       "default": "./src/politicians/birth-date.ts"
     },
+    "./politicians/external-links": {
+      "types": "./src/politicians/external-links.ts",
+      "default": "./src/politicians/external-links.ts"
+    },
     "./bills/meeting-bill-filter": {
       "types": "./src/bills/meeting-bill-filter.ts",
       "default": "./src/bills/meeting-bill-filter.ts"

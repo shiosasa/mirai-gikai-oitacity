@@ -86,10 +86,11 @@ export async function PoliticianProfile({ id }: PoliticianProfileProps) {
     homepage: politician.homepage,
     blog_url: politician.blog_url,
     sns_links: politician.sns_links,
+    external_links: politician.external_links,
   });
 
   function renderPlatformIcon(platform: PoliticianLinkPlatform) {
-    if (platform === "homepage") {
+    if (platform === "homepage" || platform === "external") {
       return <Globe aria-hidden="true" className="size-4 shrink-0" />;
     }
     if (platform === "blog" || platform === "note") {
