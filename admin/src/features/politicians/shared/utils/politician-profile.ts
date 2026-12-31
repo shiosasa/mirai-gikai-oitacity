@@ -1,4 +1,10 @@
 import { parsePoliticianBirthDate } from "@mirai-gikai/shared/politicians/birth-date";
+import {
+  isValidExternalLinkUrl,
+  normalizePoliticianExternalLinks,
+  type PoliticianExternalLink,
+  parsePoliticianExternalLinks,
+} from "@mirai-gikai/shared/politicians/external-links";
 import type { Database } from "@mirai-gikai/supabase";
 import { z } from "zod";
 
@@ -54,6 +60,21 @@ const basePoliticianFields = {
   image_url: optionalUrl,
 };
 
+const externalLinkSchema = z.object({
+  label: z
+    .string()
+    .trim()
+    .min(1, "関連リンクの表示名を入力してください")
+    .max(100, "関連リンクの表示名は100文字以内で入力してください"),
+  url: z
+    .string()
+    .trim()
+    .url({ error: "httpまたはhttpsのURLを入力してください" })
+    .refine((value) => isValidExternalLinkUrl(value), {
+      error: "httpまたはhttpsのURLを入力してください",
+    }),
+});
+
 export const politicianProfileSchema = z.object({
   ...basePoliticianFields,
   sns_x: optionalUrl,
@@ -62,6 +83,10 @@ export const politicianProfileSchema = z.object({
   sns_youtube: optionalUrl,
   sns_note: optionalUrl,
   sns_line: optionalUrl,
+  external_links: z
+    .array(externalLinkSchema)
+    .max(10, "関連リンクは10件以内で入力してください")
+    .default([]),
 });
 
 const safeHttpUrl = z
@@ -91,6 +116,11 @@ export const politicianProfilePayloadSchema = z.object({
       );
       return entries.length > 0 ? Object.fromEntries(entries) : null;
     }),
+  external_links: z
+    .array(externalLinkSchema)
+    .max(10, "関連リンクは10件以内で入力してください")
+    .nullable()
+    .transform((value) => (value && value.length > 0 ? value : null)),
 });
 
 export type PoliticianProfileInput = z.infer<
@@ -113,6 +143,7 @@ export type PoliticianProfileRecord = Pick<
   | "homepage"
   | "blog_url"
   | "sns_links"
+  | "external_links"
   | "image_url"
 >;
 export type PoliticianProfileFormValues = {
@@ -134,6 +165,7 @@ export type PoliticianProfileFormValues = {
   sns_youtube: string;
   sns_note: string;
   sns_line: string;
+  external_links: PoliticianExternalLink[];
   image_url: string;
 };
 
@@ -170,6 +202,9 @@ export function getPoliticianProfileFormValues(
     sns_youtube: readSnsLink(politician?.sns_links ?? null, "youtube"),
     sns_note: readSnsLink(politician?.sns_links ?? null, "note"),
     sns_line: readSnsLink(politician?.sns_links ?? null, "line"),
+    external_links: parsePoliticianExternalLinks(
+      politician?.external_links ?? null
+    ),
     image_url: politician?.image_url ?? "",
   };
 }
@@ -185,6 +220,7 @@ export function parsePoliticianProfileForm(
     election_count: form.election_count.trim()
       ? Number(form.election_count)
       : null,
+    external_links: normalizePoliticianExternalLinks(form.external_links),
   });
   if (!parsed.success) {
     return parsed;
@@ -196,6 +232,7 @@ export function parsePoliticianProfileForm(
     sns_youtube,
     sns_note,
     sns_line,
+    external_links,
     ...rest
   } = parsed.data;
   const snsMap: Record<string, string> = {};
@@ -216,6 +253,7 @@ export function parsePoliticianProfileForm(
     data: {
       ...rest,
       sns_links: Object.keys(snsMap).length > 0 ? snsMap : null,
+      external_links: external_links.length > 0 ? external_links : null,
     } satisfies PoliticianProfileInput,
   };
 }

@@ -16,6 +16,7 @@ export type PoliticianRow = {
   homepage: string | null;
   blog_url: string | null;
   sns_links: Json | null;
+  external_links: Json | null;
   image_url: string | null;
   slug: string | null;
   created_at: string;

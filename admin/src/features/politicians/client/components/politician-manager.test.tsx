@@ -200,4 +200,35 @@ describe("PoliticianManager", () => {
     );
     expect(screen.getByRole("status").textContent).toContain("保存しました");
   });
+
+  it("adds and removes custom external_links in the admin form", async () => {
+    const saved: PoliticianProfileInput[] = [];
+    render(
+      <PoliticianManager
+        politicians={[politician]}
+        onSave={async (input) => {
+          saved.push(input);
+          return { data: { id: politician.id } };
+        }}
+        onRefresh={() => {}}
+        scrollToForm={() => {}}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "確認用議員を編集" }));
+    fireEvent.click(screen.getByRole("button", { name: "リンクを追加" }));
+    fireEvent.change(screen.getByLabelText("表示名（1）"), {
+      target: { value: "まる見え大分" },
+    });
+    fireEvent.change(screen.getByLabelText("URL（1）"), {
+      target: { value: "https://marumie-oita.com/" },
+    });
+    confirmPreview();
+    const preview = screen.getByRole("region", { name: "保存前の議員情報" });
+    expect(within(preview).getByText(/まる見え大分/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "変更を保存して公開" }));
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0].external_links).toEqual([
+      { label: "まる見え大分", url: "https://marumie-oita.com/" },
+    ]);
+  });
 });

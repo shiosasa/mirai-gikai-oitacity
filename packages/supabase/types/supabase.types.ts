@@ -821,6 +821,7 @@ export type Database = {
           contact: string | null
           created_at: string
           election_count: number | null
+          external_links: Json | null
           faction: string | null
           homepage: string | null
           id: string
@@ -842,6 +843,7 @@ export type Database = {
           contact?: string | null
           created_at?: string
           election_count?: number | null
+          external_links?: Json | null
           faction?: string | null
           homepage?: string | null
           id?: string
@@ -863,6 +865,7 @@ export type Database = {
           contact?: string | null
           created_at?: string
           election_count?: number | null
+          external_links?: Json | null
           faction?: string | null
           homepage?: string | null
           id?: string

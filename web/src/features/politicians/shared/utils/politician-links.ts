@@ -1,3 +1,4 @@
+import { parsePoliticianExternalLinks } from "@mirai-gikai/shared/politicians/external-links";
 import { getHttpUrl } from "@/lib/utils/external-url";
 
 export type PoliticianLinkPlatform =
@@ -8,15 +9,11 @@ export type PoliticianLinkPlatform =
   | "instagram"
   | "facebook"
   | "youtube"
-  | "line";
+  | "line"
+  | "external";
 
 export type PoliticianSnsKey =
-  | "x"
-  | "instagram"
-  | "facebook"
-  | "youtube"
-  | "note"
-  | "line";
+  "x" | "instagram" | "facebook" | "youtube" | "note" | "line";
 
 export type PoliticianSocialLinks = Partial<Record<PoliticianSnsKey, string>>;
 
@@ -42,6 +39,7 @@ const PLATFORM_META: Record<
   facebook: { label: "Facebook", shortLabel: "FB", order: 5 },
   youtube: { label: "YouTube", shortLabel: "YT", order: 6 },
   line: { label: "LINE", shortLabel: "LINE", order: 7 },
+  external: { label: "関連リンク", shortLabel: "関連", order: 8 },
 };
 
 const SNS_KEYS: readonly PoliticianSnsKey[] = [
@@ -136,13 +134,15 @@ export function collectPoliticianLinks(input: {
   homepage?: string | null;
   blog_url?: string | null;
   sns_links?: unknown;
+  external_links?: unknown;
 }): PoliticianLinkItem[] {
   const items: PoliticianLinkItem[] = [];
   const seenUrls = new Set<string>();
 
   const pushLink = (
     rawUrl: string | null | undefined,
-    fallbackPlatform: PoliticianLinkPlatform
+    fallbackPlatform: PoliticianLinkPlatform,
+    customLabel?: string
   ) => {
     const safeUrl = getHttpUrl(rawUrl);
     if (!safeUrl) return;
@@ -150,12 +150,14 @@ export function collectPoliticianLinks(input: {
     if (seenUrls.has(dedupKey)) return;
     seenUrls.add(dedupKey);
 
-    const platform = classifyPoliticianUrl(safeUrl, fallbackPlatform);
+    const platform = customLabel
+      ? fallbackPlatform
+      : classifyPoliticianUrl(safeUrl, fallbackPlatform);
     const meta = PLATFORM_META[platform];
     items.push({
       platform,
-      label: meta.label,
-      shortLabel: meta.shortLabel,
+      label: customLabel ?? meta.label,
+      shortLabel: customLabel ?? meta.shortLabel,
       url: safeUrl,
     });
   };
@@ -166,6 +168,10 @@ export function collectPoliticianLinks(input: {
   const sns = parsePoliticianSnsLinks(input.sns_links);
   for (const key of SNS_KEYS) {
     pushLink(sns[key], key);
+  }
+
+  for (const link of parsePoliticianExternalLinks(input.external_links)) {
+    pushLink(link.url, "external", link.label);
   }
 
   return items.sort(
