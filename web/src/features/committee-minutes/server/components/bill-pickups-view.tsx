@@ -143,7 +143,7 @@ export function BillPickupsView({
           {detailMode ? "議案詳細" : "議案一覧"}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-mirai-text-secondary">
-          本会議・委員会の議事録で取り上げられた議案を随時更新しています。
+          本会議・委員会の議事録で取り上げられた議案を随時更新しています。市民の暮らしや日常に近い4つのカテゴリ（「子育て・教育」「安心・安全・防災」「まちづくり・暮らし」「まちの仕組み・選挙」）に関わる議案を中心に掲載しています。
         </p>
       </header>
 
