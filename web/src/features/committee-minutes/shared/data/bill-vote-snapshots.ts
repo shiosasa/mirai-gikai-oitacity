@@ -199,6 +199,10 @@ const FIRST_SESSION_SOURCE =
   "https://www.city.oita.oita.jp/o186/shigikai/kaiginokekka/documents/giketukekka.pdf";
 const SECOND_SESSION_SOURCE =
   "https://www.city.oita.oita.jp/o186/shigikai/kaiginokekka/documents/giketukekka2_1.pdf";
+const THIRD_SESSION_SOURCE =
+  "https://www.city.oita.oita.jp/o186/shigikai/kaiginokekka/documents/giketukekka0928.pdf";
+const FOURTH_SESSION_SOURCE =
+  "https://www.city.oita.oita.jp/o186/shigikai/kaiginokekka/documents/giketukekka12142.pdf";
 
 const COMMUNIST_OPPOSITION_MARKS = [
   "○○○○○○議○○○○○○",
@@ -219,6 +223,26 @@ const UNANIMOUS_MARKS = [
   "○○",
   "○○○○○○○",
   "○○○○○○",
+] as const;
+const ALL_AGAINST_MARKS = [
+  "××××××議××××××",
+  "××",
+  "××",
+  "×",
+  "××××××××××",
+  "××",
+  "×××××××",
+  "××××××",
+] as const;
+const COMMUNIST_ONLY_FOR_MARKS = [
+  "××××××議××××××",
+  "××",
+  "○○",
+  "×",
+  "××××××××××",
+  "××",
+  "×××××××",
+  "××××××",
 ] as const;
 
 export const BILL_VOTE_SNAPSHOTS: readonly BillVoteSnapshot[] = [
@@ -577,6 +601,300 @@ export const BILL_VOTE_SNAPSHOTS: readonly BillVoteSnapshot[] = [
     sourceUrl: SECOND_SESSION_SOURCE,
     decisionDate: "2026-06-26",
     sourcePage: 2,
+    votes: expandBillVotes(ROSTER_2026, UNANIMOUS_MARKS),
+  },
+  // 第1回定例会 追加分（9件）
+  {
+    billId: "6fe9853d-7628-4917-bf9f-02fafc3b7077",
+    billNumber: "議第15号",
+    targetTitle:
+      "大分市一人ひとりが互いの人権を尊重し合う社会づくり条例の制定について",
+    meeting: "令和8年第1回定例会",
+    sourceUrl: FIRST_SESSION_SOURCE,
+    decisionDate: "2026-03-26",
+    sourcePage: 1,
+    votes: expandBillVotes(ROSTER_2026, UNANIMOUS_MARKS),
+  },
+  {
+    billId: "76253822-be14-40f1-a4cd-5b64f966bc59",
+    billNumber: "議第16号",
+    targetTitle:
+      "大分市特定乳児等通園支援事業の運営に関する基準を定める条例の制定について",
+    meeting: "令和8年第1回定例会",
+    sourceUrl: FIRST_SESSION_SOURCE,
+    decisionDate: "2026-03-26",
+    sourcePage: 2,
+    votes: expandBillVotes(ROSTER_2026, COMMUNIST_OPPOSITION_MARKS),
+  },
+  {
+    billId: "ea2bca4c-14e6-45a1-b3d1-a70369326d98",
+    billNumber: "議第20号・21号",
+    targetTitle:
+      "大分市職員の服務の宣誓に関する条例及び大分市立学校職員の服務の宣誓に関する条例の一部改正について・大分市における公正な職務の執行の確保等に関する条例の一部改正について",
+    meeting: "令和8年第1回定例会",
+    sourceUrl: FIRST_SESSION_SOURCE,
+    decisionDate: "2026-03-26",
+    sourcePage: 2,
+    scopeNote:
+      "議第20号・議第21号のいずれも同票数（全員一致）で可決されました。",
+    votes: expandBillVotes(ROSTER_2026, UNANIMOUS_MARKS),
+  },
+  {
+    billId: "3ba07ee6-40ab-42b9-99b9-d3cdc06f0bed",
+    billNumber: "議第27号",
+    targetTitle:
+      "大分市乳児等通園支援事業の設備及び運営に関する基準を定める条例の一部改正について",
+    meeting: "令和8年第1回定例会",
+    sourceUrl: FIRST_SESSION_SOURCE,
+    decisionDate: "2026-03-26",
+    sourcePage: 2,
+    votes: expandBillVotes(ROSTER_2026, COMMUNIST_OPPOSITION_MARKS),
+  },
+  {
+    billId: "5c278649-3d9e-4187-a9b5-735dcb99074f",
+    billNumber: "議第36号",
+    targetTitle: "大分市交通安全対策会議条例の廃止について",
+    meeting: "令和8年第1回定例会",
+    sourceUrl: FIRST_SESSION_SOURCE,
+    decisionDate: "2026-03-26",
+    sourcePage: 3,
+    votes: expandBillVotes(ROSTER_2026, UNANIMOUS_MARKS),
+  },
+  {
+    billId: "9493ab40-8db5-48d5-a8f3-6195ee2214a8",
+    billNumber: "議第38号〜47号",
+    targetTitle:
+      "連携協約の協議・変更・公の施設の相互利用に関する協議について（大分都市広域圏）",
+    meeting: "令和8年第1回定例会",
+    sourceUrl: FIRST_SESSION_SOURCE,
+    decisionDate: "2026-03-26",
+    sourcePage: 3,
+    scopeNote:
+      "議第38号〜議第47号の10議案いずれも同票数（全員一致）で可決されました。",
+    votes: expandBillVotes(ROSTER_2026, UNANIMOUS_MARKS),
+  },
+  {
+    billId: "8fa18b04-1b1a-4574-9717-c783dfc72bb6",
+    billNumber: "議第48号・49号",
+    targetTitle: "字の区域及びその名称の変更について",
+    meeting: "令和8年第1回定例会",
+    sourceUrl: FIRST_SESSION_SOURCE,
+    decisionDate: "2026-03-26",
+    sourcePage: 3,
+    scopeNote:
+      "議第48号（3ページ）・議第49号（4ページ）のいずれも同票数（全員一致）で可決されました。",
+    votes: expandBillVotes(ROSTER_2026, UNANIMOUS_MARKS),
+  },
+  {
+    billId: "a8f69072-6910-4a4e-bdde-7146ad6264e6",
+    billNumber: "議第50号",
+    targetTitle:
+      "工事請負契約の締結について（アートプラザ外壁・屋上防水改修工事）",
+    meeting: "令和8年第1回定例会",
+    sourceUrl: FIRST_SESSION_SOURCE,
+    decisionDate: "2026-03-26",
+    sourcePage: 4,
+    votes: expandBillVotes(ROSTER_2026, UNANIMOUS_MARKS),
+  },
+  {
+    billId: "5ec898c9-46fc-4be7-b26c-73ee8530d19e",
+    billNumber: "令和8年 陳情第1号",
+    targetTitle:
+      "大分市地域の居場所づくり推進事業における補助金交付額の維持及び継続的支援に関する陳情",
+    meeting: "令和8年第1回定例会",
+    sourceUrl: FIRST_SESSION_SOURCE,
+    decisionDate: "2026-03-26",
+    sourcePage: 5,
+    votes: expandBillVotes(ROSTER_2026, ALL_AGAINST_MARKS),
+  },
+  // 第2回定例会 追加分（2件）
+  {
+    billId: "7332140d-5811-4846-8f65-8ea4fe948dab",
+    billNumber: "議第67号・68号",
+    targetTitle:
+      "大分市廃棄物の減量及び適正処理等に関する条例の一部改正について・大分市浄化槽の保守点検業者の登録に関する条例の一部改正について",
+    meeting: "令和8年第2回定例会",
+    sourceUrl: SECOND_SESSION_SOURCE,
+    decisionDate: "2026-06-26",
+    sourcePage: 1,
+    scopeNote: "議第67号・議第68号のいずれも同票数で可決されました。",
+    votes: expandBillVotes(ROSTER_2026, COMMUNIST_OPPOSITION_MARKS),
+  },
+  {
+    billId: "346fafb2-2a27-4f7f-9a4a-6b69ec902506",
+    billNumber: "議第71号",
+    targetTitle: "大分市スポーツ施設条例の一部改正について",
+    meeting: "令和8年第2回定例会",
+    sourceUrl: SECOND_SESSION_SOURCE,
+    decisionDate: "2026-06-26",
+    sourcePage: 2,
+    votes: expandBillVotes(ROSTER_2026, UNANIMOUS_MARKS),
+  },
+  // 第3回定例会（13件）
+  {
+    billId: "ef26d93c-7490-4e91-be19-b5cfd113e5bd",
+    billNumber: "議第79号",
+    targetTitle: "令和８年度大分市一般会計補正予算（第２号）",
+    meeting: "令和8年第3回定例会",
+    sourceUrl: THIRD_SESSION_SOURCE,
+    decisionDate: "2026-09-15",
+    sourcePage: 1,
+    scopeNote:
+      "個別の取り組みだけではなく、補正予算（第2号）全体への賛否です。",
+    votes: expandBillVotes(ROSTER_2026, COMMUNIST_OPPOSITION_MARKS),
+  },
+  {
+    billId: "0a42f75d-eb8e-462b-95ba-a2f1295ce9a2",
+    billNumber: "議第80号",
+    targetTitle: "ホルトホール大分条例の一部改正について",
+    meeting: "令和8年第3回定例会",
+    sourceUrl: THIRD_SESSION_SOURCE,
+    decisionDate: "2026-09-15",
+    sourcePage: 1,
+    votes: expandBillVotes(ROSTER_2026, UNANIMOUS_MARKS),
+  },
+  {
+    billId: "5fc64a9d-49b5-49c7-bcf5-f60c2b079ebe",
+    billNumber: "議第81号",
+    targetTitle:
+      "大分市立認定こども園条例及び大分市立幼稚園条例の一部改正について",
+    meeting: "令和8年第3回定例会",
+    sourceUrl: THIRD_SESSION_SOURCE,
+    decisionDate: "2026-09-15",
+    sourcePage: 1,
+    votes: expandBillVotes(ROSTER_2026, UNANIMOUS_MARKS),
+  },
+  {
+    billId: "45a74775-5124-4c25-92a3-464ad448e70d",
+    billNumber: "議第82号",
+    targetTitle:
+      "大分市一般廃棄物処理施設に係る生活環境影響調査結果の縦覧等の手続に関する条例の一部改正について",
+    meeting: "令和8年第3回定例会",
+    sourceUrl: THIRD_SESSION_SOURCE,
+    decisionDate: "2026-09-15",
+    sourcePage: 1,
+    votes: expandBillVotes(ROSTER_2026, UNANIMOUS_MARKS),
+  },
+  {
+    billId: "eecffe25-7062-49c4-b7f2-d635c7f80015",
+    billNumber: "議第84号",
+    targetTitle: "大分市火災予防条例の一部改正について",
+    meeting: "令和8年第3回定例会",
+    sourceUrl: THIRD_SESSION_SOURCE,
+    decisionDate: "2026-09-15",
+    sourcePage: 1,
+    votes: expandBillVotes(ROSTER_2026, UNANIMOUS_MARKS),
+  },
+  {
+    billId: "0a8d8466-3ba7-4a85-a587-e069c0645185",
+    billNumber: "議第85号",
+    targetTitle: "大分市レンタサイクル条例の廃止について",
+    meeting: "令和8年第3回定例会",
+    sourceUrl: THIRD_SESSION_SOURCE,
+    decisionDate: "2026-09-15",
+    sourcePage: 1,
+    votes: expandBillVotes(ROSTER_2026, COMMUNIST_OPPOSITION_MARKS),
+  },
+  {
+    billId: "5fa30aa1-4d05-4524-a69d-6cf00e8c8224",
+    billNumber: "議第91号〜93号",
+    targetTitle:
+      "水槽付消防ポンプ自動車の購入について・救助工作車の購入について・高規格救急自動車の購入について",
+    meeting: "令和8年第3回定例会",
+    sourceUrl: THIRD_SESSION_SOURCE,
+    decisionDate: "2026-09-15",
+    sourcePage: 1,
+    scopeNote:
+      "議第91号〜議第93号の3議案いずれも同票数（全員一致）で可決されました。",
+    votes: expandBillVotes(ROSTER_2026, UNANIMOUS_MARKS),
+  },
+  {
+    billId: "18ec0eee-ab63-4086-ba59-33945f7846a7",
+    billNumber: "議第94号",
+    targetTitle: "工事請負契約の締結について（佐賀関復興市営住宅建設事業）",
+    meeting: "令和8年第3回定例会",
+    sourceUrl: THIRD_SESSION_SOURCE,
+    decisionDate: "2026-09-15",
+    sourcePage: 2,
+    votes: expandBillVotes(ROSTER_2026, UNANIMOUS_MARKS),
+  },
+  {
+    billId: "5e888c53-2a28-419d-8fc3-94c9f1eba9d6",
+    billNumber: "議第95号〜98号",
+    targetTitle:
+      "工事請負契約の締結について（大分市立明治小学校校舎改築・機械設備・電気設備工事、大分市立賀来小中学校南校舎増改築及び北校舎長寿命化改修工事）",
+    meeting: "令和8年第3回定例会",
+    sourceUrl: THIRD_SESSION_SOURCE,
+    decisionDate: "2026-09-15",
+    sourcePage: 2,
+    scopeNote:
+      "議第95号〜議第98号の4議案いずれも同票数（全員一致）で可決されました。",
+    votes: expandBillVotes(ROSTER_2026, UNANIMOUS_MARKS),
+  },
+  {
+    billId: "5048fcbe-9dda-40fc-86dd-30e71be538b5",
+    billNumber: "議第99号",
+    targetTitle: "工事請負契約の締結について（大分市美術館展示室照明改修工事）",
+    meeting: "令和8年第3回定例会",
+    sourceUrl: THIRD_SESSION_SOURCE,
+    decisionDate: "2026-09-15",
+    sourcePage: 2,
+    votes: expandBillVotes(ROSTER_2026, UNANIMOUS_MARKS),
+  },
+  {
+    billId: "e3095fc5-583d-4762-8b6b-85aacba85113",
+    billNumber: "議第100号",
+    targetTitle: "市道路線の認定について",
+    meeting: "令和8年第3回定例会",
+    sourceUrl: THIRD_SESSION_SOURCE,
+    decisionDate: "2026-09-15",
+    sourcePage: 2,
+    votes: expandBillVotes(ROSTER_2026, UNANIMOUS_MARKS),
+  },
+  {
+    billId: "72444bc3-cfd2-4bd4-a66f-7f12c9e6ee6d",
+    billNumber: "議第101号〜103号",
+    targetTitle:
+      "令和７年度大分市歳入歳出決算の認定について・水道事業会計及び公共下水道事業会計剰余金の処分及び決算の認定について",
+    meeting: "令和8年第3回定例会",
+    sourceUrl: THIRD_SESSION_SOURCE,
+    decisionDate: "2026-09-28",
+    sourcePage: 2,
+    scopeNote:
+      "議第101号〜議第103号の3議案いずれも同票数で認定・可決されました。",
+    votes: expandBillVotes(ROSTER_2026, COMMUNIST_OPPOSITION_MARKS),
+  },
+  {
+    billId: "a59049a4-e631-49da-b3ac-0e77ec14c146",
+    billNumber: "令和8年 請願第2号",
+    targetTitle: "自衛隊への募集対象者情報の提供中止を求める請願",
+    meeting: "令和8年第3回定例会",
+    sourceUrl: THIRD_SESSION_SOURCE,
+    decisionDate: "2026-09-15",
+    sourcePage: 3,
+    votes: expandBillVotes(ROSTER_2026, COMMUNIST_ONLY_FOR_MARKS),
+  },
+  // 第4回定例会（公開済み継続審査の確定分 2件）
+  {
+    billId: "f7ec01de-49a5-4973-a31e-229adffba191",
+    billNumber: "令和8年 請願第3号",
+    targetTitle: "加齢性難聴者の補聴器購入助成制度創設を求める請願",
+    meeting: "令和8年第4回定例会",
+    sourceUrl: FOURTH_SESSION_SOURCE,
+    decisionDate: "2026-12-14",
+    sourcePage: 3,
+    votes: expandBillVotes(ROSTER_2026, COMMUNIST_ONLY_FOR_MARKS),
+  },
+  {
+    billId: "4d9af60f-eaf3-40e7-9f53-e2435f100e12",
+    billNumber: "令和8年 陳情第5号",
+    targetTitle: "校区における地域防災力のさらなる向上に向けた取組を求める陳情",
+    meeting: "令和8年第4回定例会",
+    sourceUrl: FOURTH_SESSION_SOURCE,
+    decisionDate: "2026-12-14",
+    sourcePage: 3,
+    scopeNote:
+      "2026年12月14日の本会議で全員一致により撤回（承諾）された際の賛否です。",
     votes: expandBillVotes(ROSTER_2026, UNANIMOUS_MARKS),
   },
 ];
