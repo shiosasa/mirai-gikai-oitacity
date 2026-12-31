@@ -4,11 +4,18 @@ import { BILL_VOTE_SNAPSHOTS } from "./bill-vote-snapshots";
 
 describe("official bill vote snapshots", () => {
   it("records each bill's decision date from the official PDF section heading", () => {
-    expect(BILL_VOTE_SNAPSHOTS).toHaveLength(34);
+    expect(BILL_VOTE_SNAPSHOTS).toHaveLength(60);
     for (const snapshot of BILL_VOTE_SNAPSHOTS) {
-      expect(snapshot.decisionDate).toBe(
-        snapshot.meeting === "令和8年第1回定例会" ? "2026-03-26" : "2026-06-26"
-      );
+      if (snapshot.meeting === "令和8年第1回定例会") {
+        expect(snapshot.decisionDate).toBe("2026-03-26");
+      } else if (snapshot.meeting === "令和8年第2回定例会") {
+        expect(snapshot.decisionDate).toBe("2026-06-26");
+      } else if (snapshot.meeting === "令和8年第3回定例会") {
+        expect(["2026-09-15", "2026-09-28"]).toContain(snapshot.decisionDate);
+      } else {
+        expect(snapshot.meeting).toBe("令和8年第4回定例会");
+        expect(snapshot.decisionDate).toBe("2026-12-14");
+      }
     }
   });
   it("preserves the original four bills and uniquely identifies all 34 sources", () => {
@@ -46,7 +53,7 @@ describe("official bill vote snapshots", () => {
       ],
     ]);
     expect(new Set(BILL_VOTE_SNAPSHOTS.map((item) => item.billId)).size).toBe(
-      34
+      60
     );
     for (const snapshot of BILL_VOTE_SNAPSHOTS) {
       expect(new URL(snapshot.sourceUrl).hostname).toBe(
@@ -118,38 +125,41 @@ describe("official bill vote snapshots", () => {
     ["4216e079-74ac-47dd-9dea-0a3c4c9b9584", 69, 2, 1, 0],
     ["f4cde743-e242-4e15-b796-c097bbcfa572", 70, 2, 1, 2],
     ["a30606ad-4d61-4eb0-8323-de18b1423e24", 74, 2, 2, 0],
-  ] as const)("matches the official vote and source page for %s", (billId, number, term, page, againstCount) => {
-    const snapshot = BILL_VOTE_SNAPSHOTS.find(
-      (snapshot) => snapshot.billId === billId
-    );
-    expect(snapshot).toBeDefined();
-    if (!snapshot) throw new Error(`Missing vote: ${billId}`);
-    expect(snapshot.billNumber).toBe(`議第${number}号`);
-    expect(snapshot.meeting).toBe(`令和8年第${term}回定例会`);
-    expect(snapshot.sourcePage).toBe(page);
-    expect(snapshot.sourceUrl).toBe(
-      term === 1
-        ? "https://www.city.oita.oita.jp/o186/shigikai/kaiginokekka/documents/giketukekka.pdf"
-        : "https://www.city.oita.oita.jp/o186/shigikai/kaiginokekka/documents/giketukekka2_1.pdf"
-    );
-    const summary = groupBillVotes(snapshot.votes);
-    expect([summary.forCount, summary.againstCount]).toEqual([
-      42 - againstCount,
-      againstCount,
-    ]);
-    expect(
-      snapshot.votes
-        .filter((vote) => vote.result === "against")
-        .map((vote) => [vote.name, vote.faction])
-    ).toEqual(
-      againstCount === 2
-        ? [
-            ["斉藤 由美子", "日本共産党"],
-            ["岩崎 貴博", "日本共産党"],
-          ]
-        : []
-    );
-  });
+  ] as const)(
+    "matches the official vote and source page for %s",
+    (billId, number, term, page, againstCount) => {
+      const snapshot = BILL_VOTE_SNAPSHOTS.find(
+        (snapshot) => snapshot.billId === billId
+      );
+      expect(snapshot).toBeDefined();
+      if (!snapshot) throw new Error(`Missing vote: ${billId}`);
+      expect(snapshot.billNumber).toBe(`議第${number}号`);
+      expect(snapshot.meeting).toBe(`令和8年第${term}回定例会`);
+      expect(snapshot.sourcePage).toBe(page);
+      expect(snapshot.sourceUrl).toBe(
+        term === 1
+          ? "https://www.city.oita.oita.jp/o186/shigikai/kaiginokekka/documents/giketukekka.pdf"
+          : "https://www.city.oita.oita.jp/o186/shigikai/kaiginokekka/documents/giketukekka2_1.pdf"
+      );
+      const summary = groupBillVotes(snapshot.votes);
+      expect([summary.forCount, summary.againstCount]).toEqual([
+        42 - againstCount,
+        againstCount,
+      ]);
+      expect(
+        snapshot.votes
+          .filter((vote) => vote.result === "against")
+          .map((vote) => [vote.name, vote.faction])
+      ).toEqual(
+        againstCount === 2
+          ? [
+              ["斉藤 由美子", "日本共産党"],
+              ["岩崎 貴博", "日本共産党"],
+            ]
+          : []
+      );
+    }
+  );
 
   it("explains whole-bill votes for cards covering only one department", () => {
     const budget = BILL_VOTE_SNAPSHOTS.find(
@@ -169,8 +179,22 @@ describe("official bill vote snapshots", () => {
   it("separates the chair and links the independent member in every result", () => {
     for (const snapshot of BILL_VOTE_SNAPSHOTS) {
       const summary = groupBillVotes(snapshot.votes);
+      expect(summary.unvoted).toEqual([
+        {
+          politicianId: "9ef161c1-c791-4a35-aa05-eabe91413435",
+          name: "田島 寛信",
+          faction: "自由民主党",
+          result: "chair",
+        },
+      ]);
+      const majorityBucket =
+        summary.forCount >= summary.againstCount
+          ? summary.entries.for
+          : summary.entries.against;
+      const expectedIndependentResult =
+        summary.forCount >= summary.againstCount ? "for" : "against";
       expect(
-        summary.entries.for
+        majorityBucket
           .filter((entry) => entry.kind === "faction")
           .filter((entry) => entry.faction !== "日本共産党")
           .map((entry) => [entry.faction, entry.count])
@@ -182,28 +206,44 @@ describe("official bill vote snapshots", () => {
         ["新市民クラブ", 7],
         ["公明党", 6],
       ]);
-      expect(summary.unvoted).toEqual([
-        {
-          politicianId: "9ef161c1-c791-4a35-aa05-eabe91413435",
-          name: "田島 寛信",
-          faction: "自由民主党",
-          result: "chair",
-        },
-      ]);
-      expect(summary.entries.for).toContainEqual({
-        kind: "faction",
-        faction: "自由民主党",
-        count: 12,
-      });
-      expect(summary.entries.for).toContainEqual({
+      expect(majorityBucket).toContainEqual({
         kind: "person",
         vote: {
           politicianId: "34583c8e-8c39-4671-b6e1-514f67e33afe",
           name: "高松 大樹",
           faction: null,
-          result: "for",
+          result: expectedIndependentResult,
         },
       });
     }
   });
+
+  it.each([
+    ["6fe9853d-7628-4917-bf9f-02fafc3b7077", "議第15号", 1, 1, 42, 0],
+    ["76253822-be14-40f1-a4cd-5b64f966bc59", "議第16号", 1, 2, 40, 2],
+    ["5ec898c9-46fc-4be7-b26c-73ee8530d19e", "令和8年 陳情第1号", 1, 5, 0, 42],
+    ["7332140d-5811-4846-8f65-8ea4fe948dab", "議第67号・68号", 2, 1, 40, 2],
+    ["346fafb2-2a27-4f7f-9a4a-6b69ec902506", "議第71号", 2, 2, 42, 0],
+    ["ef26d93c-7490-4e91-be19-b5cfd113e5bd", "議第79号", 3, 1, 40, 2],
+    ["0a8d8466-3ba7-4a85-a587-e069c0645185", "議第85号", 3, 1, 40, 2],
+    ["72444bc3-cfd2-4bd4-a66f-7f12c9e6ee6d", "議第101号〜103号", 3, 2, 40, 2],
+    ["a59049a4-e631-49da-b3ac-0e77ec14c146", "令和8年 請願第2号", 3, 3, 2, 40],
+    ["f7ec01de-49a5-4973-a31e-229adffba191", "令和8年 請願第3号", 4, 3, 2, 40],
+    ["4d9af60f-eaf3-40e7-9f53-e2435f100e12", "令和8年 陳情第5号", 4, 3, 42, 0],
+  ] as const)(
+    "records newly added R8T1-R8T4 snapshot %s (%s)",
+    (billId, billNumber, term, page, forCount, againstCount) => {
+      const snapshot = BILL_VOTE_SNAPSHOTS.find((s) => s.billId === billId);
+      expect(snapshot).toBeDefined();
+      if (!snapshot) throw new Error(`Missing vote: ${billId}`);
+      expect(snapshot.billNumber).toBe(billNumber);
+      expect(snapshot.meeting).toBe(`令和8年第${term}回定例会`);
+      expect(snapshot.sourcePage).toBe(page);
+      const summary = groupBillVotes(snapshot.votes);
+      expect([summary.forCount, summary.againstCount]).toEqual([
+        forCount,
+        againstCount,
+      ]);
+    }
+  );
 });

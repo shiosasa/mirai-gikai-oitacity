@@ -143,16 +143,40 @@ export function addBillPickupUpdatedAt(
 }
 
 /**
- * 更新日の新しい順に並べる（更新日が無いものは末尾、同日時は元の順を維持）
+ * 議会での議決日・審議日の新しい順に並べる（同日時はDB更新日の新しい順、日付が無いものは末尾）
  */
 export function sortBillPickupItemsByUpdatedAt(
-  items: BillPickupItem[]
+  items: BillPickupItem[],
+  decisionDateByBillId?: Map<string, string>
 ): BillPickupItem[] {
-  const toTime = (value: string | null) => {
-    const time = value ? Date.parse(value) : Number.NaN;
-    return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time;
+  const toTime = (value: string | null | undefined) => {
+    if (!value) return Number.NaN;
+    const normalized = /^\d{4}-\d{2}-\d{2}$/.test(value)
+      ? `${value}T00:00:00Z`
+      : value;
+    const time = Date.parse(normalized);
+    return Number.isNaN(time) ? Number.NaN : time;
   };
-  return [...items].sort((a, b) => toTime(b.updatedAt) - toTime(a.updatedAt));
+  const getPrimaryTime = (item: BillPickupItem) => {
+    const candidates = [
+      decisionDateByBillId?.get(item.billId),
+      ...item.references.map((ref) => ref.date),
+    ]
+      .map(toTime)
+      .filter((t) => !Number.isNaN(t));
+    if (candidates.length > 0) return Math.max(...candidates);
+    const updated = toTime(item.updatedAt);
+    return Number.isNaN(updated) ? Number.NEGATIVE_INFINITY : updated;
+  };
+  const getUpdatedTime = (item: BillPickupItem) => {
+    const updated = toTime(item.updatedAt);
+    return Number.isNaN(updated) ? Number.NEGATIVE_INFINITY : updated;
+  };
+  return [...items].sort((a, b) => {
+    const primaryDiff = getPrimaryTime(b) - getPrimaryTime(a);
+    if (primaryDiff !== 0) return primaryDiff;
+    return getUpdatedTime(b) - getUpdatedTime(a);
+  });
 }
 
 export function addBillPickupStatuses(

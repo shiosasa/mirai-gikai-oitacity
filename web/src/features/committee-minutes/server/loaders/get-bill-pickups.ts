@@ -6,6 +6,7 @@ import {
   findBillUpdatedAtByIds,
   findTagsByBillIds,
 } from "@/features/bills/server/repositories/bill-repository";
+import { BILL_VOTE_SNAPSHOTS } from "../../shared/data/bill-vote-snapshots";
 import {
   addBillPickupCategories,
   addBillPickupStatuses,
@@ -39,6 +40,11 @@ export async function getBillPickups() {
       tags.map((tag) => tag.label)
     );
   }
+  const decisionDateByBillId = new Map(
+    BILL_VOTE_SNAPSHOTS.flatMap((snapshot) =>
+      snapshot.decisionDate ? [[snapshot.billId, snapshot.decisionDate]] : []
+    )
+  );
   return sortBillPickupItemsByUpdatedAt(
     addBillPickupStatuses(
       addBillPickupUpdatedAt(
@@ -52,6 +58,7 @@ export async function getBillPickups() {
         dates
       ),
       statuses
-    )
+    ),
+    decisionDateByBillId
   );
 }

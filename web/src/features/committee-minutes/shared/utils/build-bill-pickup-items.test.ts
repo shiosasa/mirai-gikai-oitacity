@@ -516,4 +516,28 @@ describe("sortBillPickupItemsByUpdatedAt", () => {
     ]);
     expect(sorted.map((entry) => entry.billId)).toEqual(["a", "b"]);
   });
+
+  it("prioritizes decisionDate and session reference dates over DB updatedAt", () => {
+    const decisionDates = new Map<string, string>([
+      ["r8t1-created-late", "2026-03-26"],
+      ["r8t4-decided", "2026-12-14"],
+      ["r8t3-a", "2026-09-15"],
+      ["r8t3-b", "2026-09-15"],
+    ]);
+    const sorted = sortBillPickupItemsByUpdatedAt(
+      [
+        item("r8t1-created-late", "2026-12-31T00:00:00Z"),
+        item("r8t3-a", "2026-10-01T00:00:00Z"),
+        item("r8t4-decided", "2026-12-20T00:00:00Z"),
+        item("r8t3-b", "2026-11-01T00:00:00Z"),
+      ],
+      decisionDates
+    );
+    expect(sorted.map((entry) => entry.billId)).toEqual([
+      "r8t4-decided",
+      "r8t3-b",
+      "r8t3-a",
+      "r8t1-created-late",
+    ]);
+  });
 });
